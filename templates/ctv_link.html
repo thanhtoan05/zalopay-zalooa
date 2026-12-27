@@ -1,0 +1,7 @@
+{% extends 'dt.html' %}{% block ten %}{{ tv.shop.ten }} · Cộng tác viên{% endblock %}
+{% block dau %}<a class="lui" href="{{ url_for('ctv.ds') }}" aria-label="Quay lại">{{ d.ic('lui') }}</a><h1>{{ tv.shop.ten }}<small>Mã {{ tv.ma }}{% if tv.shop.ngay_demo %} · {{ tv.shop.bay_gio()|ngay }}{% endif %}</small></h1>{% endblock %}
+{% block noi %}{% include '_ctv_the.html' %}
+<section class="o giua"><img class="qr" src="{{ url_for('ctv.qr', tv_id=tv.id) }}" alt="Mã QR của link bán hàng" width="220" height="220">
+<p class="url" id="url">{{ url }}</p><button class="nut chinh rong" type="button" data-chep="url">Sao chép link</button></section>
+<p class="mo">Khách mở link này rồi mua ở {{ tv.shop.ten }} thì đơn được tính cho bạn.</p>
+<details class="o"><summary>Rời chương trình</summary><form method="post" action="{{ url_for('ctv.roi', tv_id=tv.id) }}">{{ d.csrf_o() }}<p>Link sẽ ngừng tính hoa hồng ngay. Hoa hồng đã có vẫn được chi đúng kỳ.</p><button class="nut nguy">Rời {{ tv.shop.ten }}</button></form></details>{% endblock %}

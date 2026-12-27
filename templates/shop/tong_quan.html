@@ -1,0 +1,13 @@
+{% extends 'shop/khung.html' %}{% block tieu_de %}Tổng quan{% endblock %}
+{% block nut %}<a class="nut" href="{{ url_for('mua_hang.trang_shop', ma=shop.ma) }}">Xem trang shop</a>{% endblock %}
+{% block noi %}
+<dl class="so"><div><dt>Đơn tháng {{ ky|ky }}</dt><dd>{{ so.don|so }}</dd></div><div><dt>Giá trị đơn</dt><dd>{{ so.ban|vnd }}</dd></div><div><dt>Doanh thu thuần</dt><dd>{{ so.nr|vnd }}</dd></div><div><dt>Hoa hồng cộng tác viên</dt><dd>{{ so.hh|vnd }}</dd></div></dl>
+{% if not co_sp or not co_ctv %}<h2>Bắt đầu</h2><ul class="viec">{% if not co_sp %}<li><a href="{{ url_for('shop.sua_sp', ma=shop.ma) }}">Thêm sản phẩm đầu tiên</a></li>{% endif %}{% if not co_ctv %}<li><a href="{{ url_for('shop.ds_ctv', ma=shop.ma) }}">Mời cộng tác viên</a></li>{% endif %}<li><a href="{{ url_for('shop.hoa_hong', ma=shop.ma) }}">Xem mức hoa hồng</a></li></ul>{% endif %}
+{% if cho_giao or cho_hoan or cho_duyet or den_han or canh_bao or het_hang %}<h2>Cần xử lý</h2><ul class="viec">
+{% if cho_giao %}<li><a href="{{ url_for('shop.ds_don', ma=shop.ma, loc='giao') }}">{{ cho_giao }} đơn chờ giao</a></li>{% endif %}
+{% if cho_hoan %}<li><a href="{{ url_for('shop.ds_don', ma=shop.ma, loc='yeucau') }}">{{ cho_hoan }} yêu cầu hoàn tiền</a></li>{% endif %}
+{% if cho_duyet %}<li><a href="{{ url_for('shop.ds_ctv', ma=shop.ma) }}">{{ cho_duyet }} người xin làm cộng tác viên</a></li>{% endif %}
+{% if den_han %}<li><a href="{{ url_for('shop.trang_chi_tra', ma=shop.ma) }}">Đến hạn chi {{ den_han|sum(attribute=1)|vnd }} cho {{ den_han|length }} cộng tác viên</a></li>{% endif %}
+{% for t, r, th in canh_bao %}<li class="bad"><a href="{{ url_for('shop.bao_cao', ma=shop.ma, ky=ky) }}">{{ t.ma }}: {% if r.CM < 0 %}lợi nhuận đóng góp âm ({{ r.CM|vnd }}){% else %}biên lợi nhuận {{ r.m|pct }}, dưới ngưỡng {{ th|pct }}{% endif %}</a></li>{% endfor %}
+{% for p in het_hang %}<li><a href="{{ url_for('shop.sua_sp', ma=shop.ma, id_=p.id) }}">{{ p.ten }} {{ 'đã hết hàng' if p.ton_kho <= 0 else 'còn ' ~ p.ton_kho }}</a></li>{% endfor %}</ul>{% endif %}
+{% if moi %}<h2>Đơn mới nhất</h2>{% set ds = moi %}{% include 'shop/_bang_don.html' %}{% endif %}{% endblock %}

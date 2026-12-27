@@ -1,0 +1,8 @@
+__pycache__/
+*.db
+*.db-shm
+*.db-wal
+.khoa_bi_mat
+.env
+tai_khoan_mau.txt
+.venv/

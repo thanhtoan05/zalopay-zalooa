@@ -1,0 +1,5 @@
+{% extends 'dt.html' %}{% block ten %}Lời mời · Split-Pay{% endblock %}
+{% block dau %}<a class="lui" href="{{ url_for('ctv.ds') }}" aria-label="Quay lại">{{ d.ic('lui') }}</a><h1>{{ tv.shop.ten }}<small>Lời mời làm cộng tác viên</small></h1>{% endblock %}
+{% block noi %}<div class="o">{{ d.chinh_sach(bieu, ts) }}</div>
+<form method="post" class="dongy">{{ d.csrf_o() }}<label class="chon"><input type="checkbox" name="dong_y" value="1">Tôi đã đọc và đồng ý với chính sách này</label>
+<button class="nut chinh rong">Tham gia</button><button class="nut rong" name="viec" value="tu_choi">Từ chối</button></form>{% endblock %}

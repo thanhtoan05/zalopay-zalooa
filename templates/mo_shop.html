@@ -1,0 +1,8 @@
+{% extends 'dt.html' %}{% block ten %}Mở shop · Split-Pay{% endblock %}
+{% block dau %}<a class="lui" href="{{ url_for('tai_khoan.toi') }}" aria-label="Quay lại">{{ d.ic('lui') }}</a><h1>Mở shop OA</h1>{% endblock %}
+{% block noi %}<form method="post" class="o">{{ d.csrf_o() }}
+<label>Tên shop<input name="ten" value="{{ request.form.get('ten','') }}" maxlength="60" required></label>
+<label>Ngành hàng<select name="nganh_hang" required><option value="">Chọn</option>{% for n in nganh %}<option{% if request.form.get('nganh_hang') == n %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+<label>Giới thiệu<textarea name="mo_ta" rows="3" maxlength="500">{{ request.form.get('mo_ta','') }}</textarea></label>
+<label>Hoa hồng cho cộng tác viên (%)<input name="ty_le" value="{{ request.form.get('ty_le','5') }}" inputmode="decimal" maxlength="5" required><small>Đổi được sau, kể cả đặt riêng cho từng người</small></label>
+<button class="nut chinh">Mở shop</button></form>{% endblock %}

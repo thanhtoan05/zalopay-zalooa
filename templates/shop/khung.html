@@ -1,0 +1,11 @@
+{% extends 'khung.html' %}
+{% block ten %}{{ self.tieu_de() }} · {{ shop.ten }}{% endblock %}
+{% block than %}<body class="ql">
+<aside><div class="tenshop"><b>{{ shop.ten }}</b><button type="button" data-menu aria-expanded="false">Menu</button></div>
+<nav aria-label="Quản lý shop">{% for e, i, t, c in [('tong_quan','nha','Tổng quan',''),('ds_don','don','Đơn hàng','don'),('ds_sp','hop','Sản phẩm','sua_sp'),('ds_ctv','nhom','Cộng tác viên','mot_ctv'),('hoa_hong','pt','Hoa hồng',''),('trang_chi_tra','vi','Chi trả',''),('bao_cao','bang','Báo cáo',''),('cai_dat','chinh','Cài đặt','')] %}
+<a href="{{ url_for('shop.' ~ e, ma=shop.ma) }}"{% if request.endpoint in ('shop.' ~ e, 'shop.' ~ c) %} aria-current="page"{% endif %}>{{ d.ic(i) }}{{ t }}</a>{% endfor %}
+<hr>{% set n = chua_doc() %}<a href="{{ url_for('tai_khoan.thong_bao') }}">{{ d.ic('chuong') }}Thông báo{% if n %}<i class="dem">{{ n if n < 100 else '99+' }}</i>{% endif %}</a><a href="{{ url_for('tai_khoan.toi') }}">{{ d.ic('nguoi') }}{{ nguoi.ten }}</a></nav></aside>
+<main>
+{% if shop.ngay_demo %}<form class="ngaydemo" method="post" action="{{ url_for('shop.tua_ngay', ma=shop.ma) }}">{{ d.csrf_o() }}<input type="hidden" name="ve" value="{{ request.path }}">Ngày demo <b>{{ shop.ngay_demo|ngay }}</b><button name="ngay" value="1">+1 ngày</button><button name="ngay" value="7">+7 ngày</button><button name="ngay" value="chi">Tới ngày chi</button></form>{% endif %}
+<div class="dautrang"><h1>{% block tieu_de %}{% endblock %}</h1>{% block nut %}{% endblock %}</div>
+{{ d.thong_diep() }}{% block noi %}{% endblock %}</main></body>{% endblock %}

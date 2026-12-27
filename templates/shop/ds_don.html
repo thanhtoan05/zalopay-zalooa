@@ -1,0 +1,8 @@
+{% extends 'shop/khung.html' %}{% block tieu_de %}Đơn hàng{% endblock %}
+{% block noi %}{% set a = request.args %}<form class="loc">
+<label>Trạng thái<select name="loc" data-gui>{% for v, t in [('','Đã thanh toán'),('giao','Chờ giao'),('yeucau','Khách xin hoàn'),('hoan','Có hoàn tiền'),('loi','Chưa thanh toán')] %}<option value="{{ v }}"{% if a.get('loc','') == v %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+<label>Kỳ<select name="ky" data-gui><option value="">Tất cả</option>{% for k in ds_ky %}<option value="{{ k }}"{% if a.get('ky') == k %} selected{% endif %}>{{ k|ky }}</option>{% endfor %}</select></label>
+<label>Nguồn<select name="nguon" data-gui><option value="">Tất cả</option><option value="truc_tiep"{% if a.get('nguon') == 'truc_tiep' %} selected{% endif %}>Trực tiếp</option>{% for t in ds_tv %}<option value="{{ t.id }}"{% if a.get('nguon') == t.id|string %} selected{% endif %}>{{ t.ma }} · {{ t.nguoi.ten }}</option>{% endfor %}</select></label>
+<label>Mã đơn<input name="tim" value="{{ a.get('tim','') }}" maxlength="20"></label><button class="nut">Lọc</button></form>
+<p class="mo">{{ tong }} đơn</p>{% if ds %}{% include 'shop/_bang_don.html' %}{% endif %}
+{% if so_trang > 1 %}<nav class="trang" aria-label="Trang">{% for i in range(1, so_trang + 1) if i in (1, so_trang) or (i - trang)|abs < 3 %}<a href="{{ url_for('shop.ds_don', ma=shop.ma, trang=i, loc=a.get('loc') or None, ky=a.get('ky') or None, nguon=a.get('nguon') or None, tim=a.get('tim') or None) }}"{% if i == trang %} aria-current="page"{% endif %}>{{ i }}</a>{% endfor %}</nav>{% endif %}{% endblock %}

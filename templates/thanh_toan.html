@@ -1,0 +1,8 @@
+{% extends 'dt.html' %}{% block ten %}Thanh toán · Split-Pay{% endblock %}
+{% block dau %}<a class="lui" href="{{ url_for('mua_hang.san_pham', id_=don.dong[0].san_pham_id) }}" aria-label="Quay lại">{{ d.ic('lui') }}</a><h1>Thanh toán</h1>{% endblock %}
+{% block noi %}<form method="post" id="tt" data-mot-lan>{{ d.csrf_o() }}
+<p class="gia giua">{{ don.gia_tri|vnd }}</p>
+<dl class="dong o"><div><dt>Người bán</dt><dd>{{ don.shop.ten }}</dd></div>{% for x in don.dong %}<div><dt>{{ x.ten }}</dt><dd>{{ x.so_luong }} × {{ x.don_gia|vnd }}</dd></div>{% endfor %}<div><dt>Mã đơn</dt><dd>{{ don.ma }}</dd></div></dl>
+<fieldset class="o"><legend>Nguồn tiền</legend>{% for n in nguon %}<label class="chon"><input type="radio" name="nguon" value="{{ n }}"{% if loop.first %} checked{% endif %}>{{ n }}</label>{% endfor %}</fieldset>
+<label class="chon thu"><input type="checkbox" name="ket_qua" value="loi">Giả lập thanh toán thất bại</label></form>{% endblock %}
+{% block chan %}<div class="day"><button class="nut chinh" form="tt">Trả {{ don.gia_tri|vnd }}</button></div>{% endblock %}

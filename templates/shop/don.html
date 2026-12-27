@@ -1,0 +1,19 @@
+{% extends 'shop/khung.html' %}{% block tieu_de %}Đơn {{ don.ma }}{% endblock %}{% set con = don.gia_tri - don.da_hoan %}
+{% block nut %}{{ d.tt_don(don) }}{% if don.thanh_toan == 'xong' and not don.da_giao and don.da_hoan < don.gia_tri %}<form method="post" action="{{ url_for('shop.giao', ma=shop.ma, ma_don=don.ma) }}">{{ d.csrf_o() }}<button class="nut chinh">Đã giao hàng</button></form>{% endif %}{% endblock %}
+{% block noi %}{% set con = don.gia_tri - don.da_hoan %}
+{% for y in yc if y.trang_thai == 'cho' %}<div class="bao cho"><p><b>Khách xin hoàn tiền:</b> {{ y.ly_do }}</p><form method="post" action="{{ url_for('shop.tu_choi_hoan', ma=shop.ma, ma_don=don.ma) }}">{{ d.csrf_o() }}<button class="nut">Từ chối</button></form></div>{% endfor %}
+<div class="doi"><section><h2>Thông tin</h2><dl class="dong">
+{% for x in don.dong %}<div><dt>{{ x.ten }}</dt><dd>{{ x.so_luong }} × {{ x.don_gia|vnd }}</dd></div>{% endfor %}
+<div><dt>Nguồn</dt><dd>{% if don.thanh_vien %}<a href="{{ url_for('shop.mot_ctv', ma=shop.ma, tv_id=don.thanh_vien.id) }}">{{ don.thanh_vien.ma }} · {{ don.thanh_vien.nguoi.ten }}</a>{% else %}Trực tiếp{% endif %}</dd></div>
+{% if don.ghi_chu_nguon %}<div><dt>Không tính hoa hồng</dt><dd>{{ don.ghi_chu_nguon }}</dd></div>{% endif %}
+{% if don.tra_luc %}<div><dt>Thanh toán</dt><dd>{{ don.phuong_thuc }}, {{ don.tra_luc|gio }}</dd></div>{% if don.thanh_vien %}<div><dt>Hoa hồng giữ đến</dt><dd>{{ so.h_k|gio }}</dd></div>{% endif %}{% endif %}</dl></section>
+{% if so %}<section><h2>Tiền</h2><dl class="dong"><div><dt>Giá trị đơn</dt><dd>{{ don.gia_tri|vnd }}</dd></div><div><dt>Phí thanh toán ({{ don.mdr|pct }})</dt><dd>{{ -so.Fee|vnd }}</dd></div>
+{% for h in don.hoan %}<div><dt>Hoàn {{ h.luc|ngay }}</dt><dd>{{ -h.so_tien|vnd }}</dd></div>{% endfor %}<div class="tong"><dt>Doanh thu thuần</dt><dd>{{ so.NR|vnd }}</dd></div>
+{% if don.thanh_vien %}<div><dt>Hoa hồng phân bổ</dt><dd>{{ so.c_k|vnd }}</dd></div>{% endif %}</dl></section>{% endif %}</div>
+{% if so and con > 0 %}<section id="hoan"><h2>Hoàn tiền</h2>
+<form class="loc" action="#hoan"><label>Số tiền hoàn<input name="hoan" data-tien inputmode="numeric" value="{{ (tien or con)|so }}" required></label><button class="nut">Xem ảnh hưởng</button></form>
+{% if xem %}{% if xem.a %}{% set a = xem.a %}<div class="cuon"><table><thead><tr><th>{{ don.thanh_vien.ma }}, kỳ {{ don.ky|ky }}</th><th class="r">Trước</th><th class="r">Sau</th><th class="r">Thay đổi</th></tr></thead><tbody>
+<tr><td>Doanh số</td><td class="r">{{ a.truoc.S|vnd }}</td><td class="r">{{ a.sau.S|vnd }}</td><td class="r">{{ (a.sau.S - a.truoc.S)|vnd }}</td></tr><tr><td>Bậc</td><td class="r">{{ a.truoc.bac }}</td><td class="r">{{ a.sau.bac }}</td><td class="r">{{ '–' if a.sau.bac == a.truoc.bac else (a.sau.bac - a.truoc.bac)|string|replace('-', '−') }}</td></tr>
+<tr><td>Hoa hồng</td><td class="r">{{ a.truoc.C|vnd }}</td><td class="r">{{ a.sau.C|vnd }}</td><td class="r bad">{{ (a.sau.C - a.truoc.C)|vnd }}</td></tr></tbody></table></div>
+<p>{% if a.muon %}Đã qua thời gian giữ ({{ a.h|ngay }}): phần giảm được trừ vào lần chi kế tiếp.{% else %}Còn trong thời gian giữ (đến {{ a.h|ngay }}): hoa hồng được tính lại.{% endif %}</p>{% else %}<p>Đơn trực tiếp, không ảnh hưởng hoa hồng.</p>{% endif %}
+<form method="post" action="{{ url_for('shop.hoan', ma=shop.ma, ma_don=don.ma) }}">{{ d.csrf_o() }}<input type="hidden" name="so_tien" value="{{ tien }}"><button class="nut nguy">Hoàn {{ tien|vnd }}</button></form>{% endif %}</section>{% endif %}{% endblock %}

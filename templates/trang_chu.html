@@ -1,0 +1,7 @@
+{% extends 'dt.html' %}
+{% block dau %}<form class="tim" role="search">{{ d.ic('tim') }}<input type="search" name="tim" value="{{ tim }}" placeholder="Tìm sản phẩm, shop" aria-label="Tìm sản phẩm, shop" maxlength="60"></form>{% if not nguoi %}<a class="chu" href="{{ url_for('tai_khoan.dang_nhap') }}">Đăng nhập</a>{% endif %}{% endblock %}
+{% block noi %}
+{% if shops %}<h2>Shop</h2><div class="hang-shop">{% for s in shops %}<a href="{{ url_for('mua_hang.trang_shop', ma=s.ma) }}"><b>{{ s.ten }}</b><small>{{ s.nganh_hang }}</small></a>{% endfor %}</div>{% endif %}
+{% if tim %}<h2>Kết quả cho “{{ tim }}”</h2>{% elif sp %}<h2>Sản phẩm mới</h2>{% endif %}
+{% set hien_shop = true %}{% include '_luoi.html' %}
+{% if not sp %}<p class="trong-tron">{{ 'Không tìm thấy sản phẩm nào.' if tim else 'Chưa có shop nào mở bán.' }}</p>{% endif %}{% endblock %}

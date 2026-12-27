@@ -1,0 +1,1 @@
+<div class="luoi">{% for p in sp %}<a href="{{ url_for('mua_hang.san_pham', id_=p.id) }}">{{ d.anh_sp(p) }}<span>{{ p.ten }}</span><b>{{ p.gia|vnd }}</b>{% if p.ton_kho <= 0 %}<small class="bad">Hết hàng</small>{% elif hien_shop %}<small>{{ p.shop.ten }}</small>{% endif %}</a>{% endfor %}</div>

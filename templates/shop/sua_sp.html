@@ -1,0 +1,8 @@
+{% extends 'shop/khung.html' %}{% block tieu_de %}{{ 'Sửa sản phẩm' if sp else 'Thêm sản phẩm' }}{% endblock %}
+{% block noi %}{% set f = request.form %}<form method="post" enctype="multipart/form-data" class="nhap">{{ d.csrf_o() }}
+<div class="suanh"><div id="anhxem">{% if sp %}{{ d.anh_sp(sp) }}{% else %}<span class="anh trong">{{ d.ic('hop') }}</span>{% endif %}</div><label>Ảnh<input type="file" name="anh" accept="image/jpeg,image/png,image/webp" data-xem-anh="anhxem"></label></div>
+<label>Tên sản phẩm<input name="ten" value="{{ f.get('ten', sp.ten if sp else '') }}" maxlength="120" required></label>
+<div class="ngang"><label>Giá bán (đ)<input name="gia" data-tien inputmode="numeric" value="{{ f.get('gia', sp.gia|so if sp else '') }}" required></label><label>Giá vốn (đ)<input name="gia_von" data-tien inputmode="numeric" value="{{ f.get('gia_von', sp.gia_von|so if sp else '') }}" required></label><label>Tồn kho<input name="ton_kho" data-tien inputmode="numeric" value="{{ f.get('ton_kho', sp.ton_kho|so if sp else '') }}" required></label></div>
+<label>Mô tả<textarea name="mo_ta" rows="4" maxlength="2000">{{ f.get('mo_ta', sp.mo_ta if sp else '') }}</textarea></label>
+<label class="chon"><input type="checkbox" name="dang_ban" value="1"{% if (f.get('dang_ban') if f else (not sp or sp.dang_ban)) %} checked{% endif %}>Đang bán</label>
+<div><button class="nut chinh">Lưu</button> <a class="nut" href="{{ url_for('shop.ds_sp', ma=shop.ma) }}">Hủy</a></div></form>{% endblock %}

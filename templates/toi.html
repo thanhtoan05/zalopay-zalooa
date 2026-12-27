@@ -1,0 +1,10 @@
+{% extends 'dt.html' %}{% block ten %}Tôi · Split-Pay{% endblock %}
+{% block dau %}<h1>{{ nguoi.ten }}</h1><small>{{ nguoi.ten_dang_nhap }}</small>{% endblock %}
+{% block noi %}
+<h2>Shop của tôi</h2>
+<ul class="ds">{% for s in shops %}<li><a href="{{ url_for('shop.tong_quan', ma=s.ma) }}"><b>{{ s.ten }}</b><small>{{ s.nganh_hang }}</small></a></li>{% endfor %}
+<li><a href="{{ url_for('shop.mo_shop') }}">Mở shop {{ 'khác' if shops else 'để bán hàng' }}</a></li></ul>
+<h2>Tài khoản</h2>
+<form method="post" class="o">{{ d.csrf_o() }}<label>Tên hiển thị<input name="ten_hien_thi" value="{{ nguoi.ten }}" maxlength="40" required></label><button class="nut">Lưu tên</button></form>
+<ul class="ds"><li><a href="{{ url_for('tai_khoan.doi_mat_khau') }}">Đổi mật khẩu</a></li></ul>
+<form method="post" action="{{ url_for('tai_khoan.dang_xuat') }}">{{ d.csrf_o() }}<button class="nut rong">Đăng xuất</button></form>{% endblock %}

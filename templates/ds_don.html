@@ -1,0 +1,3 @@
+{% extends 'dt.html' %}{% block ten %}Đơn hàng · Split-Pay{% endblock %}{% block dau %}<h1>Đơn hàng</h1>{% endblock %}
+{% block noi %}{% if ds %}<ul class="ds">{% for x in ds %}<li><a class="hai" href="{{ url_for('mua_hang.thanh_toan' if x.thanh_toan != 'xong' else 'mua_hang.don', ma=x.ma) }}"><b>{{ d.ten_don(x) }}</b><b class="r">{{ x.gia_tri|vnd }}</b><small>{{ x.shop.ten }}, {{ (x.tra_luc or x.tao_luc)|ngay }}</small><span class="r">{{ d.tt_don(x) }}</span></a></li>{% endfor %}</ul>
+{% else %}<div class="trong-tron"><p>Bạn chưa mua gì.</p><a class="nut" href="{{ url_for('mua_hang.trang_chu') }}">Xem sản phẩm</a></div>{% endif %}{% endblock %}

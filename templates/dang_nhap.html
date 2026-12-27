@@ -1,0 +1,9 @@
+{% extends 'dt.html' %}{% block ten %}Đăng nhập · Split-Pay{% endblock %}
+{% block dau %}<h1>Split-Pay</h1>{% endblock %}
+{% block noi %}<form method="post" class="vao">{{ d.csrf_o() }}<input type="hidden" name="tiep" value="{{ request.values.get('tiep','') }}">
+<h2>Đăng nhập</h2>
+<label>Tên đăng nhập<input name="ten" value="{{ request.form.get('ten','') }}" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" required></label>
+<label>Mật khẩu<input type="password" name="mat_khau" autocomplete="current-password" maxlength="100" required></label>
+<button class="nut chinh">Đăng nhập</button>
+<p>Chưa có tài khoản? <a href="{{ url_for('tai_khoan.dang_ky', tiep=request.values.get('tiep') or None) }}">Đăng ký</a></p>
+<p class="mo canh">Bài tập nhóm, tiền và đơn hàng là mô phỏng. Không nhập mật khẩu Zalo hay ngân hàng thật.</p></form>{% endblock %}

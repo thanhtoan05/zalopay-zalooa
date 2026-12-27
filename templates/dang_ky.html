@@ -1,0 +1,12 @@
+{% extends 'dt.html' %}{% block ten %}Đăng ký · Split-Pay{% endblock %}
+{% block dau %}<h1>Split-Pay</h1>{% endblock %}
+{% block noi %}<form method="post" class="vao">{{ d.csrf_o() }}<input type="hidden" name="tiep" value="{{ request.values.get('tiep','') }}">
+<h2>Tạo tài khoản</h2>
+<label>Tên đăng nhập<input name="ten" value="{{ request.form.get('ten','') }}" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="4" maxlength="20" required><small>Chữ không dấu, số, gạch dưới</small></label>
+<label>Tên hiển thị<input name="ten_hien_thi" value="{{ request.form.get('ten_hien_thi','') }}" autocomplete="off" maxlength="40" required><small>Đặt biệt danh, đừng dùng họ tên đầy đủ</small></label>
+<label>Mật khẩu<input type="password" name="mat_khau" autocomplete="new-password" minlength="8" maxlength="100" required><small>Từ 8 ký tự</small></label>
+<label>Nhập lại mật khẩu<input type="password" name="nhap_lai" autocomplete="new-password" maxlength="100" required></label>
+{% if ma_moi %}<label>Mã mời<input name="ma_moi" value="{{ request.form.get('ma_moi','') }}" autocomplete="off" maxlength="60" required></label>{% endif %}
+<button class="nut chinh">Đăng ký</button>
+<p>Đã có tài khoản? <a href="{{ url_for('tai_khoan.dang_nhap', tiep=request.values.get('tiep') or None) }}">Đăng nhập</a></p>
+<p class="mo canh">Bài tập nhóm, tiền và đơn hàng là mô phỏng. Không dùng lại mật khẩu Zalo hay ngân hàng thật.</p></form>{% endblock %}

@@ -1,0 +1,4 @@
+{% extends 'shop/khung.html' %}{% block tieu_de %}Cài đặt{% endblock %}{% block noi %}<form method="post" class="nhap">{{ d.csrf_o() }}
+<label>Tên shop<input name="ten" value="{{ shop.ten }}" maxlength="60" required></label><label>Ngành hàng<select name="nganh_hang">{% for n in nganh %}<option{% if n == shop.nganh_hang %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+<label>Giới thiệu<textarea name="mo_ta" rows="4" maxlength="500">{{ shop.mo_ta }}</textarea></label><div><button class="nut chinh">Lưu</button></div></form>
+<h2>Địa chỉ shop</h2><p class="url" id="url">{{ url_for('mua_hang.trang_shop', ma=shop.ma, _external=True) }}</p><button class="nut" type="button" data-chep="url">Sao chép</button>{% endblock %}

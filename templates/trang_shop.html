@@ -1,0 +1,11 @@
+{% extends 'dt.html' %}{% block ten %}{{ shop.ten }} · Split-Pay{% endblock %}
+{% block dau %}<a class="lui" href="{{ url_for('mua_hang.trang_chu') }}" aria-label="Quay lại">{{ d.ic('lui') }}</a><h1>{{ shop.ten }}<small>Official Account · {{ shop.nganh_hang }}</small></h1>{% endblock %}
+{% block noi %}
+{% if shop.mo_ta %}<p class="gt">{{ shop.mo_ta }}</p>{% endif %}
+{% set hien_shop = false %}{% include '_luoi.html' %}
+{% if not sp %}<p class="trong-tron">Shop chưa có sản phẩm.</p>{% endif %}
+{% if nguoi and nguoi.id != shop.chu_id %}<section class="lamctv">
+{% if tv and tv.trang_thai == 'dang' %}<a class="nut" href="{{ url_for('ctv.tong_quan', tv_id=tv.id) }}">Hoa hồng của tôi tại shop này</a>
+{% elif tv and tv.trang_thai == 'moi' %}<a class="nut chinh" href="{{ url_for('ctv.loi_moi', tv_id=tv.id) }}">Xem lời mời làm cộng tác viên</a>
+{% elif tv and tv.trang_thai == 'xin' %}<p class="mo">Đã xin làm cộng tác viên, đang chờ shop duyệt.</p>
+{% else %}<form method="post" action="{{ url_for('ctv.xin', ma=shop.ma) }}">{{ d.csrf_o() }}<button class="nut">Xin làm cộng tác viên</button></form>{% endif %}</section>{% endif %}{% endblock %}
