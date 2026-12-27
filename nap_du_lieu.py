@@ -2,11 +2,11 @@
 
     python nap_du_lieu.py             nạp vào cơ sở dữ liệu còn trống
     python nap_du_lieu.py --lam-lai   XÓA HẾT rồi nạp lại từ đầu
+    python nap_du_lieu.py --dat-lai-mat-khau   chỉ đưa mật khẩu tài khoản mẫu về mặc định, giữ nguyên dữ liệu
 
-Mật khẩu sinh ngẫu nhiên, ghi vào tai_khoan_mau.txt trên máy đang chạy lệnh.
+Mật khẩu của mỗi tài khoản mẫu trùng với tên đăng nhập.
 """
 import json
-import secrets
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -47,10 +47,9 @@ def nap(noi=print, lam_lai=False):
     ds_tk = []
 
     def nguoi(tk, ten, vai):
-        mk = "".join(secrets.choice("abcdefghjkmnpqrstuvwxyz23456789") for _ in range(9))
-        n = NguoiDung(ten_dang_nhap=tk, ten=ten, mat_khau=bam.hash(mk), tao_luc=datetime(2026, 9, 1))
+        n = NguoiDung(ten_dang_nhap=tk, ten=ten, mat_khau=bam.hash(tk), tao_luc=datetime(2026, 9, 1))
         db.add(n)
-        ds_tk.append((vai, tk, mk))
+        ds_tk.append((vai, tk, tk))
         return n
 
     shop, tv, don = {}, {}, {}
@@ -99,12 +98,24 @@ def nap(noi=print, lam_lai=False):
     return ds_tk
 
 
+def dat_lai_mat_khau():
+    """Đặt mật khẩu tài khoản mẫu về trùng tên đăng nhập. Không đụng tới tài khoản người dùng tự đăng ký."""
+    ten = [s[1] for s in SHOP.values()] + [f"ctv{i:02d}" for i in range(1, 13)] + ["khach01"]
+    ds = db.scalars(select(NguoiDung).where(NguoiDung.ten_dang_nhap.in_(ten), NguoiDung.tao_luc == datetime(2026, 9, 1))).all()
+    for n in ds:
+        n.mat_khau = bam.hash(n.ten_dang_nhap)
+        n.phien += 1                                    # đăng xuất các máy đang dùng mật khẩu cũ
+    db.commit()
+    return len(ds)
+
+
 if __name__ == "__main__":
     may = ket_noi()
+    if "--dat-lai-mat-khau" in sys.argv:
+        print(f"Đã đặt lại mật khẩu cho {dat_lai_mat_khau()} tài khoản mẫu.")
+        raise SystemExit
     lam_lai = "--lam-lai" in sys.argv
     if lam_lai and input(f"Sẽ XÓA HẾT dữ liệu tại {may.url.host or may.url.database}. Gõ XOA để tiếp tục: ") != "XOA":
         raise SystemExit("Đã hủy.")
-    tk = nap(lam_lai=lam_lai)
-    f = GOC / "tai_khoan_mau.txt"
-    f.write_text("Mật khẩu tài khoản mẫu. Không đưa file này lên GitHub.\n\n" + "\n".join(f"{t:<10} {m:<12} {v}" for v, t, m in tk) + "\n", encoding="utf8")
-    print("Tên đăng nhập và mật khẩu nằm trong", f.name)
+    nap(lam_lai=lam_lai)
+    print("Mật khẩu của tài khoản mẫu trùng với tên đăng nhập.")

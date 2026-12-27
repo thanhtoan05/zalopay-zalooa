@@ -11,7 +11,7 @@ python -m venv .venv
 .venv\Scripts\python app.py
 ```
 
-Mở http://127.0.0.1:5000. Tên đăng nhập và mật khẩu mẫu nằm trong file `tai_khoan_mau.txt` vừa được tạo:
+Mở http://127.0.0.1:5000. Tài khoản mẫu có mật khẩu trùng với tên đăng nhập:
 
 | Tài khoản | Vai |
 |---|---|
@@ -27,7 +27,7 @@ Cần ba tài khoản miễn phí: GitHub, Neon (cơ sở dữ liệu), Render (
 
 **Bước 1. GitHub.** Dùng GitHub Desktop: *File → Add local repository*, chọn thư mục `web`, bấm *create a repository*, commit rồi *Publish*, giữ chế độ **Private**.
 
-> Đừng kéo thả file qua trang web GitHub. Cách đó bỏ qua `.gitignore` nên dễ đưa nhầm `tai_khoan_mau.txt` và `.khoa_bi_mat` lên mạng.
+> Đừng kéo thả file qua trang web GitHub. Cách đó bỏ qua `.gitignore` nên dễ đưa nhầm `.khoa_bi_mat` và cơ sở dữ liệu lên mạng.
 
 **Bước 2. Neon.** Tạo project, chọn vùng Singapore. Bấm *Connect* rồi chép địa chỉ dạng `postgresql://...?sslmode=require`. Địa chỉ này chứa mật khẩu, không gửi vào nhóm chat và không ghi vào mã nguồn.
 
@@ -39,7 +39,7 @@ $env:DATABASE_URL = "dán địa chỉ Neon vào đây"
 Remove-Item Env:DATABASE_URL
 ```
 
-Mật khẩu mẫu của bản trên mạng được ghi đè vào `tai_khoan_mau.txt`.
+Nếu tài khoản mẫu bị đổi mật khẩu, làm lại các lệnh trên nhưng thêm `--dat-lai-mat-khau` sau `nap_du_lieu.py`. Dữ liệu được giữ nguyên.
 
 **Bước 4. Render.** *New → Blueprint*, chọn kho GitHub vừa tạo. Render đọc `render.yaml` và hỏi hai giá trị:
 
@@ -63,7 +63,7 @@ Mỗi lần sửa mã, commit rồi push, Render tự cập nhật.
 - Web miễn phí ngủ sau khoảng 15 phút không ai dùng, lần mở đầu chờ khoảng một phút. **Mở web trước giờ bảo vệ vài phút.**
 - Shop mẫu có ngày riêng, bắt đầu từ 30/11/2026. Nút *+7 ngày*, *Tới ngày chi* cho thấy hoa hồng chuyển từ Chờ xác nhận sang Khả dụng rồi được chi. Ngày chỉ tiến, không lùi. Shop tự tạo dùng ngày thật.
 - Kịch bản gợi ý với bộ dưỡng ẩm 1.250.000đ: khách mở link `ctv03`, mua bằng Ví ZaloPay → hoa hồng `ctv03` từ 2.070.655đ lên 2.187.318đ, từ bậc 2 lên bậc 3 → tua 7 ngày → `lananh` hoàn toàn bộ → cấn trừ 116.664đ.
-- Muốn làm lại từ đầu: đặt `DATABASE_URL` như bước 3 rồi chạy `nap_du_lieu.py --lam-lai`. Lệnh này **xóa hết** dữ liệu và đổi mật khẩu mẫu.
+- Muốn làm lại từ đầu: đặt `DATABASE_URL` như bước 3 rồi chạy `nap_du_lieu.py --lam-lai`. Lệnh này **xóa hết** dữ liệu.
 - Dự phòng khi mất mạng: chạy theo mục 1.
 
 ## 4. Mã nguồn gồm những gì

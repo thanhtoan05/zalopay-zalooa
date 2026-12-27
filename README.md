@@ -19,12 +19,27 @@ Mở http://127.0.0.1:5000.
 
 ## Tài khoản dùng thử
 
-| Tên đăng nhập | Vai |
-|---|---|
-| `lananh`, `mint`, `nhatminh` | Chủ shop |
-| `ctv01` đến `ctv12` | Cộng tác viên |
-| `khach01` | Khách mua hàng |
+Mật khẩu trùng với tên đăng nhập.
 
-Mật khẩu được tạo ngẫu nhiên khi chạy `nap_du_lieu.py` và ghi vào file `tai_khoan_mau.txt` trên máy bạn. File này không có trên GitHub. Cũng có thể bấm **Đăng ký** để tạo tài khoản mới.
+| Tên đăng nhập | Mật khẩu | Vai |
+|---|---|---|
+| `lananh` | `lananh` | Chủ Shop mỹ phẩm Lan Anh |
+| `mint` | `mint` | Chủ Shop thời trang Mint |
+| `nhatminh` | `nhatminh` | Chủ Shop gia dụng Nhật Minh |
+| `ctv01` | `ctv01` | CTV của Shop mỹ phẩm Lan Anh |
+| `ctv02` | `ctv02` | CTV của Shop gia dụng Nhật Minh |
+| `ctv03` | `ctv03` | CTV của Shop mỹ phẩm Lan Anh |
+| `ctv04` | `ctv04` | CTV của Shop thời trang Mint |
+| `ctv05` | `ctv05` | CTV của Shop thời trang Mint |
+| `ctv06` | `ctv06` | CTV của Shop gia dụng Nhật Minh |
+| `ctv07` | `ctv07` | CTV của Shop mỹ phẩm Lan Anh |
+| `ctv08` | `ctv08` | CTV của Shop mỹ phẩm Lan Anh |
+| `ctv09` | `ctv09` | CTV của Shop thời trang Mint |
+| `ctv10` | `ctv10` | CTV của Shop thời trang Mint |
+| `ctv11` | `ctv11` | CTV của Shop gia dụng Nhật Minh |
+| `ctv12` | `ctv12` | CTV của Shop gia dụng Nhật Minh |
+| `khach01` | `khach01` | Khách mua hàng |
+
+Có thể bấm **Đăng ký** để tạo tài khoản mới. Nếu ai đó đổi mật khẩu tài khoản mẫu, chạy `nap_du_lieu.py --dat-lai-mat-khau`.
 
 Cách đưa web lên mạng và kịch bản trình bày: [HUONG_DAN.md](HUONG_DAN.md).
