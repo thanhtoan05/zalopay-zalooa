@@ -1,12 +1,14 @@
-{% extends 'dt.html' %}{% block ten %}Đơn {{ don.ma }} · Split-Pay{% endblock %}
-{% block dau %}<a class="lui" href="{{ url_for('mua_hang.ds_don') }}" aria-label="Quay lại">{{ d.ic('lui') }}</a><h1>Đơn {{ don.ma }}</h1>{% endblock %}
+{% extends 'mini.html' %}{% set oa = don.shop %}{% block lop %}pay{% endblock %}{% block ten %}Đơn {{ don.ma }} · Split-Pay{% endblock %}
+{% block lui %}{{ url_for('mua_hang.don_shop', ma=oa.ma) }}{% endblock %}{% block tieu_de %}Đơn hàng{% endblock %}
 {% block noi %}
 {% if request.args.get('moi') and don.thanh_toan == 'xong' %}<p class="bao ok" role="status">Thanh toán thành công.</p>{% endif %}
-<p class="gia giua">{{ don.gia_tri|vnd }}</p><p class="giua">{{ d.tt_don(don) }}</p>
-<dl class="dong o"><div><dt>Người bán</dt><dd><a href="{{ url_for('mua_hang.trang_shop', ma=don.shop.ma) }}">{{ don.shop.ten }}</a></dd></div>{% for x in don.dong %}<div><dt>{{ x.ten }}</dt><dd>{{ x.so_luong }} × {{ x.don_gia|vnd }}</dd></div>{% endfor %}
+<div class="sotien">{{ d.tien_lon(don.gia_tri) }}<p>{{ d.tt_don(don) }}</p></div>
+<dl class="dong o"><div><dt>Mã đơn</dt><dd>{{ don.ma }}</dd></div><div><dt>Người bán</dt><dd>{{ don.shop.ten }}</dd></div>{% for x in don.dong %}<div><dt>{{ x.ten }}</dt><dd>{{ x.so_luong }} × {{ x.don_gia|vnd }}</dd></div>{% endfor %}
 {% if don.tra_luc %}<div><dt>Nguồn tiền</dt><dd>{{ don.phuong_thuc }}</dd></div><div><dt>Thanh toán lúc</dt><dd>{{ don.tra_luc|gio }}</dd></div>{% endif %}
 {% for h in don.hoan %}<div><dt>Hoàn {{ h.luc|ngay }}</dt><dd>{{ h.so_tien|vnd }}</dd></div>{% endfor %}</dl>
-{% if don.thanh_toan != 'xong' %}<a class="nut chinh rong" href="{{ url_for('mua_hang.thanh_toan', ma=don.ma) }}">Thanh toán</a>
+{% if don.thanh_toan == 'huy' %}<p class="bao">Đơn đã hủy, bạn chưa bị trừ tiền.</p>
+{% elif don.thanh_toan != 'xong' %}<a class="nut chinh rong" href="{{ url_for('mua_hang.thanh_toan', ma=don.ma) }}">Thanh toán</a>
 {% elif yc and yc.trang_thai == 'cho' %}<p class="bao">Đã gửi yêu cầu hoàn tiền: {{ yc.ly_do }}</p>
 {% elif don.da_hoan < don.gia_tri %}{% if yc and yc.trang_thai == 'tu_choi' %}<p class="bao bad">Shop đã từ chối yêu cầu hoàn tiền trước.</p>{% endif %}
-<details class="o"><summary>Xin hoàn tiền</summary><form method="post" action="{{ url_for('mua_hang.xin_hoan', ma=don.ma) }}">{{ d.csrf_o() }}<label>Lý do<textarea name="ly_do" rows="3" maxlength="300" required></textarea></label><button class="nut">Gửi cho shop</button></form></details>{% endif %}{% endblock %}
+<details class="o"><summary>Xin hoàn tiền</summary><form method="post" action="{{ url_for('mua_hang.xin_hoan', ma=don.ma) }}">{{ d.csrf_o() }}<label>Lý do<textarea name="ly_do" rows="3" maxlength="300" required></textarea></label><button class="nut">Gửi cho shop</button></form></details>{% endif %}
+{% if request.args.get('moi') %}<a class="nut rong" href="{{ url_for('oa.chat', ma=oa.ma) }}">Về khung chat</a>{% endif %}{% endblock %}

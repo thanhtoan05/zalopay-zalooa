@@ -1,0 +1,7 @@
+{# Khung Mini App: tên ở trái, nút lùi ở trang con, cụm "..." và "X" ở góc phải. X đóng Mini App, về khung chat. #}
+{% extends 'khung.html' %}{% block ten %}{{ oa.ten }}{% endblock %}
+{% block than %}<body class="dt mini {% block lop %}{% endblock %}">
+<header>{% if request.endpoint != 'mua_hang.trang_shop' %}<a class="lui" href="{% block lui %}{% endblock %}" aria-label="Quay lại">{{ d.ic('lui') }}</a>{% endif %}<h1>{% block tieu_de %}{{ oa.ten }}{% endblock %}</h1>
+{% block phu %}{% endblock %}<div class="vien"><details><summary aria-label="Thêm">{{ d.ic('cham') }}</summary><nav class="xo"><a href="{{ url_for('mua_hang.trang_shop', ma=oa.ma) }}">Trang chủ shop</a><a href="{{ url_for('mua_hang.don_shop', ma=oa.ma) }}">Đơn của tôi</a><a href="{{ url_for('oa.chat', ma=oa.ma) }}">Về khung chat</a></nav></details><a href="{{ url_for('oa.chat', ma=oa.ma) }}" aria-label="Đóng">{{ d.ic('dong') }}</a></div></header>
+<main>{{ d.thong_diep() }}{% block noi %}{% endblock %}</main>
+{% block chan %}{% endblock %}</body>{% endblock %}

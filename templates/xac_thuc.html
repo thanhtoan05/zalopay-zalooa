@@ -1,0 +1,7 @@
+{% extends khung_tk %}{% block ten %}Xác thực danh tính · Split-Pay{% endblock %}
+{% block dau %}<a class="lui" href="{{ url_for('tai_khoan.toi') }}" aria-label="Quay lại">{{ d.ic('lui') }}</a><h1>Xác thực danh tính</h1>{% endblock %}
+{% block tieu_de %}Xác thực danh tính{% endblock %}
+{% block noi %}{% if nguoi.xac_thuc_luc %}<p class="bao ok">Đã xác thực lúc {{ nguoi.xac_thuc_luc|gio }}.</p>
+{% else %}<form method="post" class="o">{{ d.csrf_o() }}<input type="hidden" name="tiep" value="{{ request.values.get('tiep','') }}">
+<fieldset><legend>Nơi cư trú</legend><label class="chon"><input type="radio" name="cu_tru" value="viet_nam" required>Việt Nam</label><label class="chon"><input type="radio" name="cu_tru" value="nuoc_ngoai">Nước ngoài</label></fieldset>
+<button class="nut chinh rong">Xác thực</button></form><p class="mo">Bước này là mô phỏng. Web chỉ lưu kết quả và thời điểm, không hỏi giấy tờ và không gửi gì cho shop.</p>{% endif %}{% endblock %}

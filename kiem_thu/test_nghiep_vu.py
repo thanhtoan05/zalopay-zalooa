@@ -4,9 +4,10 @@ import re
 import threading
 from datetime import timedelta
 
-from chung import Khach, Kiem, app_tam
+from chung import CHINH_SACH, Khach, Kiem, app_tam, link
 
-from mo_hinh import ApDung, ChiTra, DonHang, HoanTien, SanPham, Shop, ThanhVien, ThongBao, gio_vn, phien as db
+from kiem_duyet import quyet_dinh
+from mo_hinh import ApDung, BieuHoaHong, ChiTra, ChuongTrinh, DonHang, HoanTien, NguoiDung, SanPham, Shop, ThamSo, ThanhVien, ThongBao, gio_vn, phien as db
 from nghiep_vu import ChinhSach, ky_cua, ky_sau, quyet_toan, tinh_shop
 from PIL import Image
 from sqlalchemy import func, select, update
@@ -27,20 +28,20 @@ k("4 đến 20" in x.dang_ky("tên có dấu").bao(), "tên sai")
 k("<script>alert" not in x.dang_ky("xss_thu", "<script>alert(1)</script>").get("/toi").chu, "XSS")
 
 # --- mở shop, sản phẩm
-k(chu.post("/mo-shop", "/mo-shop", ten="Tiệm Bánh Đậu", nganh_hang="Đồ ăn", ty_le="abc").url == "/mo-shop", "tỷ lệ sai")
-chu.post("/mo-shop", "/mo-shop", ten="Tiệm Bánh Đậu", nganh_hang="Đồ ăn", mo_ta="", ty_le="5")
+k(chu.post("/mo-shop", "/mo-shop", ten="Tiệm Bánh Đậu", nganh_hang="Đồ lạ").url == "/mo-shop", "ngành hàng sai")
+chu.post("/mo-shop", "/mo-shop", ten="Tiệm Bánh Đậu", nganh_hang="Đồ ăn", mo_ta="")
 G = "/shop/tiem-banh-dau"
 k(chu.url == G, "mở shop " + chu.url + chu.bao())
 b = io.BytesIO()
 Image.new("RGBA", (1600, 900), (200, 80, 40, 120)).save(b, "PNG")
-sp = lambda anh=None, **d: chu.post(G + "/san-pham/moi", G + "/san-pham/moi", **{"ten": "Bánh đậu xanh", "gia": "1.000.000", "gia_von": "600.000", "ton_kho": "50", "dang_ban": "1", **d,
+sp = lambda anh=None, **d: chu.post(G + "/san-pham/moi", G + "/san-pham/moi", **{"ten": "Bánh đậu xanh", "gia": "1.000.000", "gia_von": "600.000", "ton_kho": "50", "dang_ban": "1", "nhom_hang": "Đồ ăn", "mo_ta": "Bánh nhà làm", **d,
                                     "anh": anh or (io.BytesIO(b""), "")})
 sp((io.BytesIO(b.getvalue()), "a.png"))
 k("Đã lưu" in chu.bao(), "thêm sản phẩm " + chu.bao())
 k("JPG, PNG" in sp((io.BytesIO(b"<svg onload=alert(1)>"), "a.png")).bao(), "ảnh giả " + chu.bao())
 k("Giá bán" in sp(gia="-5").bao(), "giá âm " + chu.bao())
 k("Giá bán" in sp(gia="99.999.999.999").bao(), "giá quá lớn")
-sp(ten="Hộp quà cuối", ton_kho="1")
+sp((io.BytesIO(b.getvalue()), "a.png"), ten="Hộp quà cuối", ton_kho="1")
 S = db.scalar(select(Shop))
 P, CUOI = db.scalars(select(SanPham).order_by(SanPham.id)).all()
 k(P.co_anh == 1, "có ảnh")
@@ -48,35 +49,60 @@ r = khach.c.get(f"/anh/{P.id}-1.jpg")
 k(Image.open(io.BytesIO(r.data)).size == (800, 450) and r.mimetype == "image/jpeg", "ảnh thu nhỏ")
 db.remove()
 
-# --- biểu hoa hồng
+# --- chương trình, biểu hoa hồng
+MOI = G + "/hoa-hong/moi"
+tao = lambda **d: chu.post(MOI, MOI, **{"ten": "CTV bánh", "sp": [str(P.id), str(CUOI.id)], "moc": "0", "ty_le": "5", **CHINH_SACH, **d}).bao()
+k("xác thực danh tính" in tao(), "chưa xác thực " + chu.bao())
+chu.post("/toi/xac-thuc", "/toi/xac-thuc", cu_tru="viet_nam")
+k("Đã tạo chương trình" in tao() and "Chờ duyệt" in chu.chu, "tạo chương trình " + chu.bao())
+CT = db.scalar(select(ChuongTrinh))
+k(CT.trang_thai == "cho", "chờ duyệt")
+nv = db.scalar(select(NguoiDung).where(NguoiDung.ten_dang_nhap == "nguoi_mua"))
+for p in db.scalars(select(SanPham)):
+    quyet_dinh(p, nv, "dat")
+db.commit()
+k(db.scalar(select(ChuongTrinh.trang_thai)) == "dang", "có sản phẩm đạt thì hoạt động")
+CT, MA_CT = CT.id, CT.ma
+db.remove()
 def bieu(moc, ty, ten="Lũy tiến"):
-    return chu.post(G + "/hoa-hong", G + "/hoa-hong", viec="tao", ten=ten, moc=moc, ty_le=ty).bao()
-k("lớn dần" in bieu(["0", "5.000.000", "5.000.000"], ["5", "8", "10"]), "mốc bằng nhau")
-k("lớn dần" in bieu(["1.000", "5.000"], ["5", "8"]), "mốc đầu khác 0")
-k("dưới 100" in bieu(["0"], ["100"]), "tỷ lệ 100%")
-k("ít nhất" in bieu([""], [""]), "biểu trống")
-k("Đã tạo" in bieu(["0", "2.000.000"], ["5", "10,5"]), "tạo biểu " + chu.bao())
-LT = db.scalar(select(ApDung.id)) and max(b_.id for b_ in db.scalars(select(__import__("mo_hinh").BieuHoaHong)))
+    return chu.post(G + "/hoa-hong", G + "/hoa-hong", viec="tao", ct=str(CT), ten_bieu=ten, moc=moc, ty_le=ty).bao()
+k("Bậc 3" in bieu(["0", "5.000.000", "5.000.000"], ["5", "8", "10"]) and "aria-invalid" in chu.chu, "mốc bằng nhau " + chu.bao())
+k("Bậc 1" in bieu(["1.000", "5.000"], ["5", "8"]), "mốc đầu khác 0 " + chu.bao())
+k("Bậc 1" in bieu(["0"], ["100"]), "tỷ lệ 100% " + chu.bao())
+k("Bậc 1" in bieu([""], [""]), "biểu trống " + chu.bao())
+k("Đã lưu mức" in bieu(["0", "2.000.000"], ["5", "10,5"]), "tạo biểu " + chu.bao())
+LT = db.scalar(select(func.max(BieuHoaHong.id)))
 db.remove()
 
 # --- cộng tác viên
-k("Không có tài khoản" in chu.post(G + "/ctv/moi", G + "/ctv", ten="khong_ai").bao(), "mời người không có")
-k("chính shop mình" in chu.post(G + "/ctv/moi", G + "/ctv", ten="chu_shop").bao(), "tự mời")
-chu.post(G + "/ctv/moi", G + "/ctv", ten="ban_hang")
-k("đã được mời" in chu.post(G + "/ctv/moi", G + "/ctv", ten="ban_hang").bao(), "mời hai lần " + chu.bao())
+k("Không có tài khoản" in chu.post(G + "/ctv/moi", G + "/ctv", ct=str(CT), ten="khong_ai").bao(), "mời người không có")
+k("chính shop mình" in chu.post(G + "/ctv/moi", G + "/ctv", ct=str(CT), ten="chu_shop").bao(), "tự mời")
+k("chưa từng liên hệ shop" in chu.post(G + "/ctv/moi", G + "/ctv", ct=str(CT), ten="ban_hang").bao(), "mời người chưa nhắn " + chu.bao())
+k(db.scalar(select(func.count(ThongBao.id)).join(NguoiDung, NguoiDung.id == ThongBao.nguoi_id).where(NguoiDung.ten_dang_nhap == "ban_hang")) == 0, "người chưa nhắn không nhận thông báo từ shop")
+db.remove()
+k("Chưa có tin nhắn" in ctv.get("/").chu and "Bánh Đậu" not in ctv.chu, "chưa nhắn thì không hiện shop")
+k("Tiệm Bánh Đậu" in ctv.get("/?tim=banh dau").chu, "tìm shop")
+ctv.post("/oa/tiem-banh-dau/quan-tam", "/oa/tiem-banh-dau")
+chu.post(G + "/ctv/moi", G + "/ctv", ct=str(CT), ten="ban_hang")
+k("đã được mời" in chu.post(G + "/ctv/moi", G + "/ctv", ct=str(CT), ten="ban_hang").bao(), "mời hai lần " + chu.bao())
 T = db.scalar(select(ThanhVien))
 TV, MA = T.id, T.ma
 db.remove()
-k("Link giới thiệu không đúng" in khach.get("/l/" + MA).chu, "mã chưa có hiệu lực khi chưa đồng ý")
-k("checked" not in ctv.get(f"/ctv/{TV}/loi-moi").chu, "ô đồng ý không được đánh dấu sẵn")
-k("đánh dấu đồng ý" in ctv.post(f"/ctv/{TV}/loi-moi", f"/ctv/{TV}/loi-moi").bao(), "chưa đồng ý " + ctv.bao())
-ctv.post(f"/ctv/{TV}/loi-moi", f"/ctv/{TV}/loi-moi", dong_y="1")
-k(MA in ctv.chu and "/l/" + MA in ctv.chu, "nhận link")
-k(ctv.c.get(f"/ctv/{TV}/qr.svg").mimetype == "image/svg+xml", "QR")
+k("Link giới thiệu không đúng" in khach.get(link(app, MA)).chu, "mã chưa có hiệu lực khi chưa đồng ý")
 chu.post(f"{G}/ctv/{TV}", f"{G}/ctv/{TV}", viec="bieu", bieu=str(LT))
 KY = ky_cua(gio_vn())
-k(ChinhSach(db.get(Shop, S.id)).bieu(TV, KY).id == LT, "chưa có đơn thì áp dụng ngay")
+k(ChinhSach(db.get(ChuongTrinh, CT)).bieu(TV, KY).id == LT, "chưa tham gia thì mức riêng áp dụng ngay")
 db.remove()
+TG = "/ct/" + MA_CT
+k("xác thực danh tính" in ctv.post(TG, TG, dieu_khoan="1", du_lieu="1").bao(), "chưa xác thực thì không được cấp link " + ctv.bao())
+k("nước ngoài" in ctv.post("/toi/xac-thuc", "/toi/xac-thuc", cu_tru="nuoc_ngoai").bao(), "ở nước ngoài")
+ctv.post("/toi/xac-thuc", "/toi/xac-thuc", cu_tru="viet_nam")
+k("checked" not in ctv.get(f"/ctv/{TV}/loi-moi").chu and ctv.url == TG, "ô đồng ý không được đánh dấu sẵn")
+k("cả hai ô" in ctv.post(TG, TG, dieu_khoan="1").bao(), "chưa đồng ý " + ctv.bao())
+ctv.post(TG, TG, dieu_khoan="1", du_lieu="1")
+LINK = link(app, MA)
+k(MA in ctv.chu and LINK.split("?")[0] in ctv.chu, "nhận link")
+k(ctv.c.get(f"/ctv/{TV}/qr.svg").mimetype == "image/svg+xml", "QR")
 
 # --- mua hàng
 def dat(ai, sl="1", p=None):
@@ -85,8 +111,8 @@ def dat(ai, sl="1", p=None):
 def tra(ai, ma, **d):
     return ai.post("/thanh-toan/" + ma, "/don", **{"nguon": "Ví ZaloPay", **d})
 don = lambda ma: db.scalar(select(DonHang).where(DonHang.ma == ma).execution_options(populate_existing=True))
-khach.get("/l/" + MA)
-k(khach.url == "/s/tiem-banh-dau", "link mở trang shop")
+khach.get(LINK)
+k(khach.url == "/oa/tiem-banh-dau" and "Xem hàng" in khach.chu, "link mở khung chat")
 k("Chỉ còn" in khach.post(f"/sp/{P.id}/mua", f"/sp/{P.id}", so_luong="51").bao(), "quá tồn kho")
 k("Số lượng" in khach.post(f"/sp/{P.id}/mua", f"/sp/{P.id}", so_luong="0").bao(), "số lượng 0")
 M = dat(khach, "3")
@@ -98,8 +124,7 @@ k("Thanh toán thành công" in tra(khach, M).chu, "trả lại được")
 d = don(M)
 k(d.gia_tri == 3_000_000 and d.mdr == 0.008 and d.thanh_vien_id == TV and db.get(SanPham, P.id).ton_kho == 47, "đơn đúng")
 h = tinh_shop(d.shop)["hoa_hong"][TV, KY]
-S_dung = 3_000_000 * (1 - 0.008)
-k(abs(h["S"] - S_dung) < 1 and abs(h["C"] - (100_000 + (S_dung - 2_000_000) * 0.105)) < 1, f"hoa hồng {h}")
+k(h["S"] == 2_976_000 and h["C"] == 202_480, f"hoa hồng {h}")
 db.remove()
 k("đã được thanh toán" in tra(khach, M).bao(), "trả hai lần " + khach.bao())
 
@@ -159,19 +184,36 @@ db.remove()
 cu = tinh_shop(db.get(Shop, S.id))["hoa_hong"][TV, KY]["C"]
 db.remove()
 chu.post(f"{G}/ctv/{TV}", f"{G}/ctv/{TV}", viec="bieu", bieu="0")
-cs = ChinhSach(db.get(Shop, S.id))
+cs = ChinhSach(db.get(ChuongTrinh, CT))
 k(cs.bieu(TV, KY).id == LT and cs.bieu(TV, ky_sau(KY)).id != LT, "áp dụng từ kỳ sau")
 k(tinh_shop(db.get(Shop, S.id))["hoa_hong"][TV, KY]["C"] == cu, "kỳ này không đổi")
 db.remove()
-chu.post(G + "/hoa-hong", G + "/hoa-hong", viec="tham_so", so_ngay="3", delta="0", theta="12,5")
-cs = ChinhSach(db.get(Shop, S.id))
+chu.post(G + "/hoa-hong", G + "/hoa-hong", viec="tham_so", ct=str(CT), **{**CHINH_SACH, "so_ngay_giu": "3", "delta": "0", "theta": "12,5"})
+cs = ChinhSach(db.get(ChuongTrinh, CT))
 k(cs.tham_so(KY).so_ngay_giu == 7 and cs.tham_so(ky_sau(KY)).so_ngay_giu == 3, "tham số từ kỳ sau")
 db.remove()
-k("đang được áp dụng" in chu.post(G + "/hoa-hong", G + "/hoa-hong", viec="ngung", bieu=str(LT)).bao(), "ngừng biểu đang dùng " + chu.bao())
-k("Biên lợi nhuận" in chu.get(G + "/hoa-hong?thu=1&moc=0&ty_le=30").chu, "tính thử")
+k("đang được áp dụng" in chu.post(G + "/hoa-hong", G + "/hoa-hong", viec="ngung", ct=str(CT), bieu=str(LT)).bao(), "ngừng biểu đang dùng " + chu.bao())
+k("Biên lợi nhuận" in chu.get(f"{G}/tinh-hoa-hong?ct={CT}&doanh_thu=35.000.000&moc=0&ty_le=30").chu and "10.500.000đ" in chu.chu, "ô tính")
+k("Bậc 1" in chu.get(G + "/tinh-hoa-hong?doanh_thu=1&moc=abc&ty_le=5").chu, "ô tính báo lỗi")
+
+# --- khung chat OA
+C = "/oa/tiem-banh-dau"
+khach.get(C)
+k(all(x in khach.chu for x in ("Thanh toán thành công", "Đã hoàn tiền", "Xem đơn hàng", M)), "tin giao dịch trong khung chat")
+k('name="noi_dung"' not in khach.chu and khach.post(C, C, noi_dung="a").ma == 405, "khung chat không còn ô nhập")
+k(chu.get("/").url == G and chu.c.get(G + "/qr.svg").mimetype == "image/svg+xml", "shop đăng nhập vào Tổng quan, có QR")
+chu.post(G + "/thong-tin", G, ten="Tiệm Bánh Đậu", nganh_hang="Đồ ăn", mo_ta="Bánh mới mỗi ngày")
+k("Bánh mới mỗi ngày" in khach.get(C).chu and "Đã lưu" in chu.bao(), "sửa giới thiệu ở Tổng quan")
+k("tài khoản khác" in khach.get("/mo-shop").bao() and "Mở shop" not in khach.get("/toi").chu, "khách đã mua không mở shop được")
+k(Khach(app).post("/dang-ky", "/dang-ky", ten="shop_moi_dk", ten_hien_thi="Shop Mới", mat_khau="matkhau123", nhap_lai="matkhau123", loai="shop").url == "/mo-shop", "đăng ký mở shop")
+khach2.post(C.replace("/oa", "/s") + "/xin-lam-ctv", C)
+k("Tiệm Bánh Đậu" in khach2.get("/").chu and "Làm CTV" in khach2.chu, "bấm Làm CTV thì có trong danh sách")
+k("Đang quan tâm" in khach.post(C + "/quan-tam", C).chu and "Đang quan tâm" not in khach.post(C + "/quan-tam", C).chu, "quan tâm và bỏ quan tâm")
+la_mat = Khach(app).dang_ky("nguoi_la_1", "Người Lạ").post(C + "/quan-tam", C)
+k("Tiệm Bánh Đậu" not in la_mat.get("/").chu, "mới quan tâm, chưa có tin")
 
 # --- tự mua, link đã ngừng
-ctv.get("/l/" + MA)
+ctv.get(LINK)
 m = dat(ctv)
 tra(ctv, m)
 k(don(m).thanh_toan == "xong" and don(m).thanh_vien_id is None and "Tự mua" in don(m).ghi_chu_nguon, "tự mua")
@@ -189,9 +231,10 @@ nay = gio_vn()
 lui = (nay.replace(day=1) - timedelta(days=40)).replace(day=2)
 db.execute(update(DonHang).where(DonHang.thanh_toan == "xong").values(tra_luc=lui, ky=ky_cua(lui)))
 db.execute(update(HoanTien).values(luc=lui + timedelta(days=1)))
-db.execute(update(ApDung).values(tu_ky="2020-01"))
+db.execute(update(ApDung).where(ApDung.tu_ky <= KY).values(tu_ky="2020-01"))
+db.execute(update(ThamSo).where(ThamSo.tu_ky <= KY).values(tu_ky="2020-01"))
 db.commit()
-q = quyet_toan(tinh_shop(db.get(Shop, S.id)), TV)
+q = quyet_toan(tinh_shop(db.get(Shop, S.id)), db.get(ThanhVien, TV))
 db.remove()
 k(q["con"] > 0, f"đến hạn {q['con']}")
 cung_luc([lambda c=c: c.post(G + "/chi-tra", G + "/chi-tra", tv=str(TV)) for c in hai])
@@ -204,11 +247,14 @@ k("Đã chi" in ctv.get(f"/ctv/{TV}/chi-tra").chu, "cộng tác viên thấy đ�
 # --- mọi trang mở được, kể cả shop trống
 moi = Khach(app)
 moi.dang_ky("shop_trong", "Shop Trống")
-moi.post("/mo-shop", "/mo-shop", ten="!!!", nganh_hang="Khác", ty_le="0")
+moi.post("/mo-shop", "/mo-shop", ten="!!!", nganh_hang="Khác")
 for goc, c in ((G, chu), (moi.url, moi)):
-    for u in ("", "/don", "/san-pham", "/san-pham/moi", "/ctv", "/hoa-hong", "/chi-tra", "/bao-cao", "/cai-dat", "/don?tim=%25&trang=-4&nguon=9999999999999&ky=x",
-              "/don?nguon=²", "/bao-cao?ky=x", "/hoa-hong?thu=1&moc=abc&ty_le=5"):
+    for u in ("", "/don", "/san-pham", "/san-pham/moi", "/ctv", "/hoa-hong", "/hoa-hong/moi", "/chi-tra", "/don?tim=%25&trang=-4&nguon=9999999999999&ky=x",
+              "/don?nguon=²", "?ky=x&tv=²&ct=9", "/hoa-hong?ct=999", "/tinh-hoa-hong"):
         k(c.get(goc + u).ma == 200, f"{goc + u} -> {c.ma}")
+chu.post("/mo-shop", "/mo-shop", ten="Tiệm Hai", nganh_hang="Khác")
+k(chu.get("/").url == "/shop/tiem-hai" and f'href="{G}"' in chu.chu, "hai shop: vào shop vừa mở, đổi shop được")
+k(chu.get(G).get("/").url == G, "nhớ shop vừa quản lý")
 k(chu.post(G + "/tua-ngay", ngay="7").ma == 404, "shop thật không tua ngày")
 
 # --- mật khẩu, khóa đăng nhập, mã mời

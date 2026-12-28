@@ -1,0 +1,9 @@
+{% extends 'shop/khung.html' %}{% block tieu_de %}Tạo chương trình cộng tác viên{% endblock %}
+{% block noi %}{% if not nguoi.xac_thuc_luc %}<p class="bao cho">Cần xác thực danh tính chủ shop trước khi tạo chương trình.<a class="nut" href="{{ url_for('tai_khoan.xac_thuc', tiep=request.path) }}">Xác thực</a></p>{% endif %}
+<form method="post" data-tinh="{{ url_for('shop.tinh_hoa_hong', ma=shop.ma) }}">{{ d.csrf_o() }}<div class="doi"><section class="nhap">
+<label>Tên chương trình<input name="ten" maxlength="60" value="{{ f.get('ten','') }}" required{% if loi and loi.o == 'ten' %} aria-invalid="true"{% endif %}>{{ d.o_loi(loi, 'ten') }}</label>
+<fieldset><legend>Sản phẩm áp dụng</legend>{% for p in sp %}<label class="chon"><input type="checkbox" name="sp" value="{{ p.id }}"{% if p.id|string in f.getlist('sp') %} checked{% endif %}><span>{{ p.ten }}{% if p.duyet != 'nhap' %} {{ d.tt_duyet(p, tt) }}{% endif %}</span></label>{% else %}<p>Chưa có sản phẩm. <a href="{{ url_for('shop.sua_sp', ma=shop.ma) }}">Thêm sản phẩm</a></p>{% endfor %}{{ d.o_loi(loi, 'sp') }}</fieldset>
+{{ d.tham_so(ts, ngay_chi, f, loi) }}</section>
+<section class="nhap"><h2>Mức hoa hồng</h2>{{ d.bacs(bac, loi) }}<label>Doanh thu để xem trước (đ)<input name="doanh_thu" data-tien inputmode="numeric" value="{{ f.get('doanh_thu','35.000.000') }}"></label>
+<div class="ketqua" aria-live="polite">{% include 'shop/_tinh.html' %}</div></section></div>
+<p class="mo">Lưu xong, sản phẩm được gửi kiểm duyệt. Chương trình hoạt động khi có ít nhất một sản phẩm đạt.</p><button class="nut chinh">Lưu chương trình</button> <a class="nut" href="{{ url_for('shop.tong_quan', ma=shop.ma) }}">Hủy</a></form>{% endblock %}

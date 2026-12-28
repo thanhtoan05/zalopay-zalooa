@@ -1,15 +1,19 @@
 {% extends 'dt.html' %}{% block ten %}{{ tv.shop.ten }} · Cộng tác viên{% endblock %}
-{% block dau %}<a class="lui" href="{{ url_for('ctv.ds') }}" aria-label="Quay lại">{{ d.ic('lui') }}</a><h1>{{ tv.shop.ten }}<small>Mã {{ tv.ma }}{% if tv.shop.ngay_demo %} · {{ tv.shop.bay_gio()|ngay }}{% endif %}</small></h1>{% endblock %}
+{% block dau %}<a class="lui" href="{{ url_for('ctv.ds') }}" aria-label="Quay lại">{{ d.ic('lui') }}</a><h1>{{ tv.shop.ten }}<small>{{ tv.chuong_trinh.ten }} · mã {{ tv.ma }}{% if tv.shop.ngay_demo %} · {{ tv.shop.bay_gio()|ngay }}{% endif %}</small></h1>{% endblock %}
 {% block noi %}{% include '_ctv_the.html' %}
 {% if tv.trang_thai == 'ngung' %}<p class="bao">Bạn đã ngừng làm cộng tác viên từ {{ tv.ngung_luc|ngay }}. Đơn mới qua link này không tính hoa hồng.</p>{% endif %}
-<form class="chonky"><label>Kỳ <select name="ky" data-gui>{% for k in ds_ky %}<option value="{{ k }}"{% if k == ky %} selected{% endif %}>{{ k|ky }}</option>{% endfor %}</select></label><noscript><button>Xem</button></noscript></form>
-<section class="o"><p class="mo">Hoa hồng kỳ {{ ky|ky }}</p><p class="gia">{{ (h.C if h else 0)|vnd }}</p>
-<dl class="dong"><div><dt>Chờ xác nhận</dt><dd>{{ (h.cho if h else 0)|vnd }}</dd></div><div><dt>Khả dụng</dt><dd>{{ (h.kha_dung if h else 0)|vnd }}</dd></div><div><dt>Cấn trừ do hoàn tiền</dt><dd{% if h and h.can_tru < 0 %} class="bad"{% endif %}>{{ (h.can_tru if h else 0)|vnd }}</dd></div></dl></section>
+<section class="sodu"><div class="dau"><span class="mo">Hoa hồng</span><form class="chonky"><label>Kỳ <select name="ky" data-gui>{% for k in ds_ky %}<option value="{{ k }}"{% if k == ky %} selected{% endif %}>{{ k|ky }}</option>{% endfor %}</select></label><noscript><button>Xem</button></noscript></form></div>
+<p class="gia">{{ (h.C if h else 0)|vnd }}</p>
+<div class="hang ba"><div><small>Chờ xác nhận</small><b>{{ (h.cho if h else 0)|vnd }}</b></div><div><small>Khả dụng</small><b>{{ (h.kha_dung if h else 0)|vnd }}</b></div><div><small>Cấn trừ</small><b{% if h and h.can_tru < 0 %} class="bad"{% endif %}>{{ (h.can_tru if h else 0)|vnd }}</b></div></div>
+{% if h and h.h_toi %}<p class="can"><span class="mo">Khoản chờ gần nhất thành khả dụng</span><b>{{ h.h_toi|ngay }}</b></p>{% endif %}</section>
+{% if not h %}<p class="bao">Kỳ này chưa có dữ liệu.</p>{% endif %}
+{% set n = q.toi %}<section class="o"><p class="mo">Dự kiến nhận ngày {{ n.ngay|ngay }}</p><p class="gia nho">{{ (n.nhan + (q.nhan if q.con else 0))|vnd }}</p>
+<dl class="dong"><div><dt>Hoa hồng khả dụng, sau cấn trừ</dt><dd>{{ (n.tra + q.con)|vnd }}</dd></div>{% if n.thue or q.thue %}<div><dt>Thuế khấu trừ</dt><dd>−{{ (n.thue + q.thue)|vnd }}</dd></div>{% endif %}{% if n.du < 0 %}<div><dt>Cấn trừ chuyển kỳ sau</dt><dd class="bad">{{ n.du|vnd }}</dd></div>{% endif %}</dl></section>
 {% set S = h.S if h else 0 %}{% set bac = h.bac if h else 0 %}
-<section class="o"><p class="mo">Doanh số</p><p class="gia nho">{{ S|vnd }}</p>
-{% set toi = bang|selectattr(0, 'gt', 0)|selectattr(0, 'ge', S)|list %}{% if toi %}<div class="thanh"><i style="width:{{ (S / toi[0][0] * 100)|round(1) }}%"></i></div><p>Còn {{ (toi[0][0] - S)|vnd }} để lên mức {{ toi[0][1]|pct }}</p>{% endif %}
+<section class="o"><p class="mo">Doanh số thuần{% if bac %}, đang ở bậc {{ bac }}{% endif %}</p><p class="gia nho">{{ S|vnd }}</p>
+{% set toi = bang|selectattr(0, 'gt', 0)|selectattr(0, 'ge', S)|list %}{% if toi %}<div class="thanh"><i style="width:{{ (S / toi[0][0] * 100)|round(1) }}%"></i></div><p>Còn {{ (toi[0][0] - S)|vnd }} để lên mức {{ toi[0][1]|pct }}</p>{% elif bang|length > 1 %}<p>Đã ở bậc cao nhất</p>{% endif %}
 {{ d.bang_bac(bang, bac) }}</section>
-{% if can_tru %}<h2>Khoản cấn trừ</h2><ul class="ds">{% for c in can_tru %}<li><div class="hai"><b>Đơn {{ ma_don[c.order_id] }}</b><b class="r bad">{{ c.delta_C|vnd }}</b><small>Khách hoàn {{ c.refund_amount|vnd }}, {{ c.refunded_at|ngay }}</small></div></li>{% endfor %}</ul>{% endif %}
+{% if dieu_chinh %}<h2>Điều chỉnh do hoàn tiền</h2><ul class="ds">{% for c in dieu_chinh %}<li><div class="hai"><b>Đơn {{ c.ma }}</b><b class="r bad">{{ c.delta_C|vnd }}</b><small>Khách hoàn {{ c.so_tien|vnd }}, {{ c.luc|gio }}</small><span class="r"><span class="nhan{{ ' bad' if c.can_tru }}">{{ 'Cấn trừ' if c.can_tru else 'Tính lại' }}</span></span></div></li>{% endfor %}</ul>{% endif %}
 <h2>Đơn qua link ({{ don|length }})</h2>
-{% if don %}<ul class="ds">{% for x in don %}<li><div class="hai"><b>{{ x.ma }}</b><b class="r">{{ x.order_value|vnd }}</b><small>{{ x.paid_at|ngay }}{% if x.Ref %}, hoàn {{ x.Ref|vnd }}{% elif x.trang_thai != 'Khả dụng' %}, giữ đến {{ x.h_k|ngay }}{% endif %}</small><span class="r">{% if x.Ref >= x.order_value %}<span class="nhan bad">Đã hoàn</span>{% else %}<span class="nhan {{ 'ok' if x.trang_thai == 'Khả dụng' else 'cho' }}">{{ x.trang_thai }}</span>{% endif %}</span></div></li>{% endfor %}</ul>
+{% if don %}<ul class="ds">{% for x in don %}<li><div class="hai"><b>{{ x.ma }}</b><b class="r">{{ x.P|vnd }}</b><small>{{ x.paid|gio }}{% if x.Ref %}, hoàn {{ x.Ref|vnd }}{% elif x.trang_thai != 'Khả dụng' %}, giữ đến {{ x.h_k|ngay }}{% endif %}</small><span class="r">{% if x.Ref >= x.P %}<span class="nhan bad">Đã hoàn</span>{% else %}<span class="nhan {{ 'ok' if x.trang_thai == 'Khả dụng' else 'cho' }}">{{ x.trang_thai }}</span>{% endif %}</span></div></li>{% endfor %}</ul>
 {% else %}<p class="trong-tron">Kỳ này chưa có đơn.</p>{% endif %}{% endblock %}

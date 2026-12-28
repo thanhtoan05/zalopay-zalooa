@@ -9,8 +9,12 @@ from sqlalchemy import func, select
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import nghiep_vu
-from mo_hinh import Base, NguoiDung, ThongBao, dang_ghi, ket_noi, phien as db
-from trang import ctv, mua_hang, shop, tai_khoan
+from bieu_tuong import BIEU_TUONG
+from di_tru import di_tru
+from kiem_duyet import nap_danh_muc
+from mo_hinh import NguoiDung, Shop, ThongBao, TinNhan, dang_ghi, ket_noi, phien as db
+from trang import ctv, mua_hang, oa, shop, tai_khoan, tuan_thu
+from trang.chung import la_tuan_thu, shop_cua_toi, shop_dang_mo
 
 
 def khoa_bi_mat():
@@ -33,8 +37,11 @@ def tao_app(url=None):
                       SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")), PERMANENT_SESSION_LIFETIME=timedelta(days=14))
     if os.environ.get("RENDER"):
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
-    Base.metadata.create_all(ket_noi(url))
-    for m in (tai_khoan, mua_hang, ctv, shop):
+    di_tru(ket_noi(url))
+    nap_danh_muc()
+    db.commit()
+    db.remove()
+    for m in (tai_khoan, oa, mua_hang, ctv, shop, tuan_thu):
         app.register_blueprint(m.bp)
 
     @app.before_request
@@ -42,7 +49,21 @@ def tao_app(url=None):
         g.nguoi = g.shop = None
         if request.endpoint in ("static", "song"):
             return
-        dang_ghi.set(request.method == "POST")
+        dang_ghi.set(request.method == "POST" or request.endpoint == "oa.chat")   # mở khung chat thì ghi đã đọc
+        den_han = [s.id for s in nghiep_vu.tu_chi_den_han()]
+        if den_han:                                     # ngày mới của shop bật tự chi: chi trước khi hiện trang
+            ghi_truoc = dang_ghi.get()
+            db.remove()
+            dang_ghi.set(True)
+            for i in den_han:
+                try:
+                    nghiep_vu.chay_tu_chi(db.get(Shop, i))
+                    db.commit()
+                except Exception:                       # lỗi tự chi không được chặn người đang mở trang; lần sau thử lại
+                    app.logger.exception("Tự chi shop %s bị lỗi", i)
+                    db.rollback()
+            db.remove()
+            dang_ghi.set(ghi_truoc)
         if session.get("uid"):
             n = db.get(NguoiDung, session["uid"])
             if n and n.phien == session.get("phien"):
@@ -75,7 +96,7 @@ def tao_app(url=None):
         db.rollback()
         flash(str(e), "loi")
         truoc = request.referrer or ""
-        return redirect(truoc if truoc.startswith(request.host_url) else url_for("mua_hang.trang_chu"))
+        return redirect(truoc if truoc.startswith(request.host_url) else url_for("oa.ds"))
 
     @app.errorhandler(400)
     @app.errorhandler(404)
@@ -89,6 +110,11 @@ def tao_app(url=None):
 
     @app.context_processor
     def dung_chung():
+        # trang tài khoản, thông báo của chủ shop vẫn nằm trong khung quản lý shop
+        chu_shop = bool(g.get("nguoi") and shop_cua_toi())
+        if chu_shop and not g.shop:
+            g.shop = shop_dang_mo()
+
         def csrf():
             if "csrf" not in session:
                 session["csrf"] = secrets.token_hex(16)
@@ -96,11 +122,20 @@ def tao_app(url=None):
 
         def chua_doc():
             return db.scalar(select(func.count(ThongBao.id)).where(ThongBao.nguoi_id == g.nguoi.id, ThongBao.da_doc.is_(False))) if g.nguoi else 0
-        return {"csrf": csrf, "chua_doc": chua_doc, "nguoi": g.get("nguoi"), "shop": g.get("shop"), "mo_ta_bieu": nghiep_vu.mo_ta_bieu}
 
-    app.jinja_env.filters.update(vnd=nghiep_vu.vnd, pct=lambda x: "không xác định" if x is None else nghiep_vu.pct(x),
-                                 ngay=lambda t: t.strftime("%d/%m/%Y"), gio=lambda t: t.strftime("%H:%M %d/%m/%Y"), ky=lambda k: f"{k[5:]}/{k[:4]}",
+        def tin_moi():
+            return db.scalar(select(func.count(TinNhan.id)).where(TinNhan.nguoi_id == g.nguoi.id, TinNhan.tu_shop.is_(True), TinNhan.da_doc.is_(False)))
+        return {"csrf": csrf, "khung_tk": "tuan_thu/khung.html" if la_tuan_thu() else "shop/khung.html" if chu_shop else "dt.html", "la_tuan_thu": la_tuan_thu, "shop_cua_toi": shop_cua_toi, "tin_moi": tin_moi, "chua_doc": chua_doc, "nguoi": g.get("nguoi"), "shop": g.get("shop"), "mo_ta_bieu": nghiep_vu.mo_ta_bieu}
+
+    def luc_ngan(t, nay):
+        """Giờ trong danh sách trò chuyện: hôm nay hiện giờ, trong tuần hiện thứ, xa hơn hiện ngày."""
+        cach = (nay.date() - t.date()).days
+        return t.strftime("%H:%M") if cach <= 0 else ("CN" if t.weekday() == 6 else f"T{t.weekday() + 2}") if cach < 7 else t.strftime("%d/%m")
+
+    app.jinja_env.filters.update(luc_ngan=luc_ngan, vnd=nghiep_vu.vnd, pct=lambda x: "Không xác định" if x is None else nghiep_vu.pct(x),
+                                 ngay=lambda t: t.strftime("%d/%m/%Y"), gio=lambda t: t.strftime("%H:%M %d/%m/%Y"), ky=nghiep_vu.ky_chu,
                                  so=lambda x: f"{int(x):,}".replace(",", "."))
+    app.jinja_env.globals["BIEU_TUONG"] = BIEU_TUONG
     app.jinja_env.trim_blocks = app.jinja_env.lstrip_blocks = True
 
     @app.get("/song")

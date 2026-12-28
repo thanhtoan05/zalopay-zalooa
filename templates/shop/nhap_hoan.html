@@ -1,0 +1,11 @@
+{# Nhập số tiền hoàn: số tiền lớn, lời nhắn, bàn phím số. Bấm Tiếp tục chỉ mở trang xem trước, chưa hoàn. #}
+{% extends 'khung.html' %}{% block ten %}Hoàn tiền {{ don.ma }} · {{ shop.ten }}{% endblock %}
+{% block than %}<body class="dt pay tienhinh">
+<header><a class="lui" href="{{ url_for('shop.don', ma=shop.ma, ma_don=don.ma) }}" aria-label="Quay lại">{{ d.ic('lui') }}</a><span class="anhkhach"{% if khach %} title="{{ khach.ten }}">{{ d.ava(khach) }}{% else %}>{% endif %}</span>
+{% set n = chua_doc() %}<a class="chuongtron" href="{{ url_for('tai_khoan.thong_bao') }}" aria-label="Thông báo{% if n %}, {{ n }} chưa đọc{% endif %}">{{ d.ic('chuong') }}{% if n %}<i class="dem">{{ n if n < 100 else '99+' }}</i>{% endif %}</a><div class="vien"><details><summary aria-label="Thêm">{{ d.ic('cham') }}</summary><nav class="xo"><a href="{{ url_for('shop.ds_don', ma=shop.ma) }}">Tất cả đơn hàng</a></nav></details><a href="{{ url_for('shop.don', ma=shop.ma, ma_don=don.ma) }}" aria-label="Đóng">{{ d.ic('dong') }}</a></div></header>
+<main>{{ d.thong_diep() }}<form action="{{ url_for('shop.don', ma=shop.ma, ma_don=don.ma) }}" data-nhap-tien data-toi-da="{{ con }}">
+<div class="sotien"><label class="tien"><input name="hoan" value="{{ tien|so }}" inputmode="numeric" autocomplete="off" aria-label="Số tiền hoàn" aria-describedby="loinhap" autofocus><i class="vach"></i><sup aria-hidden="true">đ</sup></label><label class="ghichu"><input name="loi_nhan" value="{{ loi_nhan }}" maxlength="100" placeholder="Thêm ghi chú" aria-label="Ghi chú gửi khách" autocomplete="off">{{ d.ic('ghi') }}</label><p class="loinhap" id="loinhap" role="alert"></p></div>
+<h1 class="muc4">Hoàn tiền đơn {{ don.ma }}</h1>
+<div class="luoi ba"><button type="button" data-dat="{{ con }}">{{ d.ic('vi') }}Toàn bộ</button><button type="button" data-dat="{{ con // 2 }}">{{ d.ic('nua') }}Một nửa</button><a href="{{ url_for('shop.don', ma=shop.ma, ma_don=don.ma) }}">{{ d.ic('giay') }}Xem đơn</a></div>
+<button class="nut chinh" data-tiep>Tiếp tục</button>
+<div class="phim" role="group" aria-label="Bàn phím số" hidden>{% for p in ['1','2','3','4','5','6','7','8','9','0','000'] %}<button type="button" data-phim="{{ p }}">{{ p }}</button>{% endfor %}<button type="button" data-phim="xoa" aria-label="Xóa một chữ số">{{ d.ic('xoa') }}</button></div></form></main></body>{% endblock %}

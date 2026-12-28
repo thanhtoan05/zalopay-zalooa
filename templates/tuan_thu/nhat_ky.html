@@ -1,0 +1,2 @@
+{% extends 'tuan_thu/khung.html' %}{% block tieu_de %}Nhật ký kiểm duyệt{% endblock %}{% block nut %}<a class="nut" href="{{ url_for('tuan_thu.xuat_nhat_ky') }}">Xuất CSV</a>{% endblock %}
+{% block noi %}<p class="mo">Nhật ký chỉ thêm, không sửa hay xóa được. Trang này hiện 200 dòng mới nhất, file CSV có đủ.</p>{% include 'tuan_thu/_nhat_ky.html' %}{% endblock %}

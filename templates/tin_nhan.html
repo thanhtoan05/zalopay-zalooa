@@ -1,0 +1,5 @@
+{% extends 'dt.html' %}{% block ten %}Tin nhắn · Split-Pay{% endblock %}{% block lop %}oa{% endblock %}
+{% block dau %}<form class="tim" role="search">{{ d.ic('tim') }}<input type="search" name="tim" value="{{ tim }}" placeholder="Tìm kiếm" aria-label="Tìm kiếm" maxlength="60"></form>{% endblock %}
+{% block noi %}{% if lam_ctv and not tim %}{% include '_the_tin.html' %}{% endif %}{% if shops %}<ul class="chats">{% for s in shops %}{% set t = cuoi.get(s.id) %}
+{{ d.cuoc(url_for('oa.chat', ma=s.ma), s, ('' if t.tu_shop else 'Bạn: ') ~ (t.tieu_de or t.noi_dung) if t else (s.mo_ta or s.nganh_hang), t.luc|luc_ngan(s.bay_gio()) if t else '', chua.get(s.id, 0)) }}{% endfor %}</ul>
+{% else %}<div class="trong-tron">{% if tim %}<p>Không tìm thấy shop nào.</p>{% else %}<p>Chưa có tin nhắn.</p><p>Tìm tên shop ở ô phía trên, hoặc mở link, mã QR của shop.</p>{% endif %}</div>{% endif %}{% endblock %}

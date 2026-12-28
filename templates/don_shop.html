@@ -1,0 +1,2 @@
+{% extends 'mini.html' %}{% block lui %}{{ url_for('mua_hang.trang_shop', ma=oa.ma) }}{% endblock %}{% block tieu_de %}Đơn của tôi{% endblock %}
+{% block noi %}{% if ds %}{% include '_ds_don.html' %}{% else %}<div class="trong-tron"><p>Bạn chưa mua gì ở shop này.</p><a class="nut" href="{{ url_for('mua_hang.trang_shop', ma=oa.ma) }}">Xem hàng</a></div>{% endif %}{% endblock %}

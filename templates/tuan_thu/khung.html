@@ -1,0 +1,5 @@
+{% extends 'khung.html' %}{% block ten %}{{ self.tieu_de() }} · Kiểm duyệt{% endblock %}
+{% block than %}<body class="ql"><aside><div class="tenshop"><b>Bộ phận tuân thủ</b><button type="button" data-menu aria-expanded="false">Menu</button></div>
+<nav aria-label="Kiểm duyệt">{% for e, i, t, c in [('ds','hop','Sản phẩm','san_pham'),('chuong_trinh','nhom','Chương trình','mot_chuong_trinh'),('danh_muc','khoa','Danh mục từ chối',''),('nhat_ky','lich_su','Nhật ký','')] %}<a href="{{ url_for('tuan_thu.' ~ e) }}"{% if request.endpoint in ('tuan_thu.' ~ e, 'tuan_thu.' ~ c) %} aria-current="page"{% endif %}>{{ d.ic(i) }}{{ t }}</a>{% endfor %}
+<hr><a href="{{ url_for('tai_khoan.toi') }}"{% if request.endpoint in ('tai_khoan.toi', 'tai_khoan.doi_mat_khau') %} aria-current="page"{% endif %}>{{ d.ic('nguoi') }}Tài khoản</a></nav></aside>
+<main><div class="dautrang"><h1>{% block tieu_de %}{% endblock %}</h1>{% block nut %}{% endblock %}</div>{{ d.thong_diep() }}{% block noi %}{% endblock %}</main></body>{% endblock %}

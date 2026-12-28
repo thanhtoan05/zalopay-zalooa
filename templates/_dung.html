@@ -1,15 +1,5 @@
-{% macro ic(t) -%}
-{% set P = {
-"nha":'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',"tui":'<path d="M5 8h14l1 12H4z"/><path d="M8.5 10V7a3.5 3.5 0 017 0v3"/>',
-"nguoi":'<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1-4 4-5.5 7.5-5.500s6.5 1.5 7.5 5.5"/>',
-"nhom":'<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 19.500c.8-3.5 3.3-5 6.5-5s5.7 1.5 6.5 5M16 5.300a3.5 3.5 0 010 6.400M18 14.900c1.9.6 3 2.2 3.5 4.6"/>',
-"chuong":'<path d="M6 16v-5a6 6 0 0112 0v5l1.5 2h-15zM10 20.500h4"/>',"don":'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',
-"bang":'<path d="M4 4v16h16M8 16v-4M12 16V8M16 16v-6"/>',"vi":'<path d="M4 7h14a2 2 0 012 2v8a2 2 0 01-2 2H6a2 2 0 01-2-2zM4 7l11-3v3M16 13h1"/>',
-"chinh":'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
-"hop":'<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>',"lui":'<path d="M14.5 5l-7 7 7 7"/>',"tim":'<circle cx="11" cy="11" r="6"/><path d="M15.5 15.500L20 20"/>',
-"pt":'<path d="M6 18L18 6"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/>',"cua":'<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM9.5 20v-6h5v6"/>'} %}
-<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">{{ P[t]|safe }}</svg>
-{%- endmacro %}
+{# Các thành phần dùng chung #}
+{% macro ic(t) %}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">{{ BIEU_TUONG[t]|safe }}</svg>{% endmacro %}
 {% macro csrf_o() %}<input type="hidden" name="csrf" value="{{ csrf() }}">{% endmacro %}
 {% macro thong_diep() %}
 {% for loai, t in get_flashed_messages(with_categories=true) %}<p class="bao {{ 'bad' if loai == 'loi' else 'ok' }}" role="{{ 'alert' if loai == 'loi' else 'status' }}">{{ t }}</p>{% endfor %}
@@ -17,6 +7,7 @@
 {% macro tt_don(d) %}
 {%- if d.thanh_toan == 'cho' %}<span class="nhan">Chờ thanh toán</span>
 {%- elif d.thanh_toan == 'loi' %}<span class="nhan bad">Thanh toán lỗi</span>
+{%- elif d.thanh_toan == 'huy' %}<span class="nhan">Đã hủy</span>
 {%- elif d.da_hoan >= d.gia_tri %}<span class="nhan bad">Đã hoàn tiền</span>
 {%- elif d.da_hoan %}<span class="nhan bad">Hoàn một phần</span>
 {%- elif d.da_giao %}<span class="nhan ok">Đã giao</span>
@@ -33,7 +24,41 @@
 {{ bang_bac(bieu.bang()) }}
 <dl class="dong"><div><dt>Tính trên</dt><dd>{{ 'Giá trị đơn sau phí thanh toán và hoàn tiền' if ts.delta else 'Giá trị đơn sau hoàn tiền' }}</dd></div>
 <div><dt>Thời gian giữ</dt><dd>{{ ts.so_ngay_giu }} ngày từ lúc khách trả tiền</dd></div>
-<div><dt>Ngày chi</dt><dd>Mùng 5 tháng sau</dd></div>
+<div><dt>Kỳ chi trả</dt><dd>Hằng tháng, chi ngày {{ '%02d'|format(ts.ngay_chi) }} tháng sau</dd></div>
+{% if ts.thue != 'none' %}<div><dt>Thuế khấu trừ</dt><dd>{{ ts.thue_suat|pct }} khi một lần chi từ {{ ts.thue_nguong|vnd }}</dd></div>{% endif %}
 <div><dt>Khách hoàn tiền</dt><dd>Hoa hồng giảm theo. Đã qua thời gian giữ thì trừ vào lần chi kế tiếp.</dd></div>
 <div><dt>Tự mua qua link của mình</dt><dd>Không tính hoa hồng</dd></div></dl>
 {% endmacro %}
+{# trạng thái kiểm duyệt của sản phẩm, trạng thái chương trình #}
+{% macro tt_duyet(p, tt) %}<span class="nhan {{ {'dat':'ok','cho':'cho','bo_sung':'cho','tu_choi':'bad','go':'bad'}.get(p.duyet, '') }}">{{ tt[p.duyet] }}</span>{% endmacro %}
+{% macro tt_ct(c) %}<span class="nhan {{ {'dang':'ok','cho':'cho','khoa':'bad'}.get(c.trang_thai, '') }}">{{ {'dang':'Đang hoạt động','cho':'Chờ duyệt','ngung':'Đã ngừng','khoa':'Bị khóa'}[c.trang_thai] }}</span>{% endmacro %}
+{% macro bien(r) %}{% if r.thieu %}Chưa đủ dữ liệu{% else %}{{ r.m|pct }}{% endif %}{% endmacro %}
+{# câu cảnh báo, nêu rõ chỉ tiêu vi phạm #}
+{% macro canh_bao(r) %}{% if 'CM' in r.vi_pham %}lợi nhuận đóng góp âm ({{ r.CM|vnd }}){% endif %}{% if r.vi_pham|length == 2 %}, {% endif %}{% if 'm' in r.vi_pham %}biên lợi nhuận {{ r.m|pct }}, dưới ngưỡng {{ r.theta|pct }}{% endif %}{% endmacro %}
+{# các bậc hoa hồng nhập được, dùng chung cho tạo chương trình và ô tính #}
+{% macro bacs(bac, loi=none) %}<div class="bacs">{% for m, r in bac %}<div class="hangbac"><label>Doanh số từ (đ)<input name="moc" data-tien inputmode="numeric" value="{{ m }}"{% if loop.first %} readonly{% endif %}{% if loi and loi.o == 'moc' ~ loop.index0 %} aria-invalid="true"{% endif %}></label><label>Hoa hồng (%)<input name="ty_le" inputmode="decimal" maxlength="5" value="{{ r }}" required{% if loi and loi.o == 'ty_le' ~ loop.index0 %} aria-invalid="true"{% endif %}></label><button type="button" class="chu" data-bo-bac{% if loop.first %} hidden{% endif %}>Bỏ</button></div>{% endfor %}</div>{% if loi and loi.o and (loi.o[:3] in ('moc','ty_') or loi.o == 'bac') %}<p class="loio">{{ loi }}</p>{% endif %}<p><button type="button" class="chu" data-them-bac>+ Thêm bậc</button></p>{% endmacro %}
+{% macro o_loi(loi, o) %}{% if loi and loi.o == o %}<small class="loio">{{ loi }}</small>{% endif %}{% endmacro %}
+{# các ô tham số của chương trình; f là số vừa nhập khi có lỗi #}
+{% macro tham_so(ts, ngay_chi, f, loi) %}{% set co = f and 'so_ngay_giu' in f %}
+<div class="ngang"><label>Giữ hoa hồng (ngày)<input name="so_ngay_giu" inputmode="numeric" maxlength="2" value="{{ f.so_ngay_giu if co else ts.so_ngay_giu }}" required{% if loi and loi.o == 'so_ngay_giu' %} aria-invalid="true"{% endif %}>{{ o_loi(loi, 'so_ngay_giu') }}</label>
+<label>Ngày chi hằng tháng<select name="ngay_chi">{% for n in ngay_chi %}<option value="{{ n }}"{% if (f.ngay_chi if co else ts.ngay_chi)|string == n|string %} selected{% endif %}>Ngày {{ '%02d'|format(n) }}</option>{% endfor %}</select>{{ o_loi(loi, 'ngay_chi') }}</label>
+<label>Biên tối thiểu (%)<input name="theta" inputmode="decimal" maxlength="5" value="{{ f.theta if co else (ts.theta|pct)[:-1] }}" required{% if loi and loi.o == 'theta' %} aria-invalid="true"{% endif %}>{{ o_loi(loi, 'theta') }}</label></div>
+<label>Tính hoa hồng trên<select name="delta"><option value="1">Giá trị sau phí thanh toán</option><option value="0"{% if (f.delta if co else ts.delta)|string == '0' %} selected{% endif %}>Giá trị trước phí thanh toán</option></select></label>
+{% set bat = (f.thue if co else ts.thue) == 'withhold' %}<div class="ngang"><label>Thuế trên hoa hồng<select name="thue"><option value="none">Không khấu trừ</option><option value="withhold"{% if bat %} selected{% endif %}>Khấu trừ khi chi</option></select></label>
+<label>Thuế suất (%)<input name="thue_suat" inputmode="decimal" maxlength="5" value="{{ f.thue_suat if co else (ts.thue_suat|pct)[:-1] }}"{% if loi and loi.o == 'thue_suat' %} aria-invalid="true"{% endif %}>{{ o_loi(loi, 'thue_suat') }}</label><label>Từ mức chi (đ)<input name="thue_nguong" data-tien inputmode="numeric" value="{{ f.thue_nguong if co else ts.thue_nguong|so }}"{% if loi and loi.o == 'thue_nguong' %} aria-invalid="true"{% endif %}>{{ o_loi(loi, 'thue_nguong') }}</label></div>{% endmacro %}
+{% macro tich(c='') %}<svg class="tich {{ c }}" viewBox="0 0 24 24" role="img" aria-label="Đã xác thực"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m8.5 12.2 2.4 2.4 4.6-4.8"/></svg>{% endmacro %}
+{% macro ava(s) %}<span class="ava m{{ s.id % 5 }}"><span aria-hidden="true">{{ s.ten.split()[-1][0]|upper }}</span>{% if s.xac_thuc %}{{ tich() }}{% endif %}</span>{% endmacro %}
+{# một dòng trong danh sách trò chuyện #}
+{% macro cuoc(url, ai, tin, luc, chua=0, moi=false) %}<li{% if chua or moi %} class="moi"{% endif %}><a href="{{ url }}">{{ ava(ai) }}<span class="nd"><span><b>{{ ai.ten }}</b>{% if luc %}<time>{{ luc }}</time>{% endif %}</span><span><small>{{ tin }}</small>{% if chua %}<i class="dem">{{ chua if chua < 100 else '99+' }}</i>{% endif %}</span></span></a></li>{% endmacro %}
+{# một dòng cài đặt: biểu tượng, chữ, mũi tên #}
+{% macro caidat(bt, chu, phu='') %}{{ ic(bt) }}<span>{{ chu }}{% if phu %}<small>{{ phu }}</small>{% endif %}</span>{{ ic('toi') }}{% endmacro %}
+{# số tiền lớn, chữ đ nhỏ ở góc trên bên phải #}
+{% macro tien_lon(x) %}<p class="tien" data-co-tien><span>{{ x|so }}</span><sup aria-label="đồng">đ</sup></p>{% endmacro %}
+{% macro tin(ds, phia_shop, oa, mo_don=true, xem={}) %}{% set o = namespace(ngay='') %}
+{% for t in ds %}{% if t.luc|ngay != o.ngay %}{% set o.ngay = t.luc|ngay %}<p class="moc">{{ t.luc|gio }}</p>{% endif %}
+{% if t.don %}<article class="tgd{{ ' toi' if phia_shop }}"><h3>{{ t.tieu_de }}</h3><p>{{ t.noi_dung }}</p>
+<dl class="dong"><div><dt>Mã đơn</dt><dd>{{ t.don.ma }}</dd></div>{% if t.don.dong %}<div><dt>Sản phẩm</dt><dd>{{ ten_don(t.don) }}</dd></div>{% endif %}<div><dt>Giá trị đơn</dt><dd>{{ t.don.gia_tri|vnd }}</dd></div></dl>
+{% if mo_don %}<a class="nutgd" href="{{ url_for('shop.don', ma=t.don.shop.ma, ma_don=t.don.ma) if phia_shop else url_for('mua_hang.don', ma=t.don.ma) }}">Xem đơn hàng</a>{% endif %}</article>
+{% elif t.bai %}{% set p = t.bai.san_pham %}{% if phia_shop %}<article class="bai toi">{% else %}<a class="bai" href="{{ url_for('mua_hang.san_pham', id_=p.id) if p and p.dang_ban and not p.bi_go else url_for('mua_hang.trang_shop', ma=oa.ma) }}">{% endif %}
+{% if p and p.co_anh %}<img src="{{ url_for('mua_hang.anh', id_=p.id, lan=p.co_anh) }}" alt="{{ p.ten }}">{% endif %}<div><h3>{{ t.tieu_de }}</h3><p>{{ t.noi_dung }}</p>{% if xem.get(t.bai_id) %}<span class="xem">{{ ic('mat') }}{{ xem[t.bai_id] }} người đã xem</span>{% endif %}</div>{{ '</article>'|safe if phia_shop else '</a>'|safe }}
+{% else %}<p class="tin{{ ' toi' if t.tu_shop == phia_shop }}">{{ t.noi_dung }}<time>{{ t.luc.strftime('%H:%M') }}</time></p>{% endif %}{% endfor %}{% endmacro %}

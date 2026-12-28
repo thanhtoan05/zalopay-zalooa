@@ -4,7 +4,7 @@ from contextvars import ContextVar
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import (BigInteger, Boolean, DateTime, Float, ForeignKey, Integer, LargeBinary, String,
-                        Text, UniqueConstraint, create_engine, event)
+                        Text, UniqueConstraint, create_engine, event, text)
 from sqlalchemy.orm import DeclarativeBase, Mapped, deferred, mapped_column, relationship, scoped_session, sessionmaker
 
 
@@ -20,6 +20,12 @@ def khoa_ngoai(cot, **k):
     return mapped_column(ForeignKey(cot), index=True, **k)
 
 
+def cot_moi(kieu, mac_dinh):
+    """Cột thêm sau: có giá trị mặc định ở cơ sở dữ liệu để di_tru.py thêm được vào bảng đã có dữ liệu."""
+    chu = str(mac_dinh).lower() if isinstance(mac_dinh, (bool, int, float)) else f"'{mac_dinh}'"
+    return mapped_column(kieu, default=mac_dinh, server_default=text(chu))
+
+
 class NguoiDung(Base):
     __tablename__ = "nguoi_dung"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -28,6 +34,8 @@ class NguoiDung(Base):
     ten: Mapped[str] = mapped_column(String(60))
     phien: Mapped[int] = mapped_column(default=0)       # tăng lên khi đổi mật khẩu để đăng xuất các máy khác
     tao_luc: Mapped[datetime] = mapped_column(default=gio_vn)
+    vai: Mapped[str] = cot_moi(String(10), "")          # tuan_thu: bộ phận tuân thủ, chỉ cấp bằng dòng lệnh
+    xac_thuc_luc: Mapped[datetime | None]               # xác thực danh tính mô phỏng, chỉ lưu kết quả và thời điểm
 
 
 class Shop(Base):
@@ -40,7 +48,17 @@ class Shop(Base):
     chu_id: Mapped[int] = khoa_ngoai("nguoi_dung.id")
     ngay_demo: Mapped[datetime | None]                  # chỉ shop mẫu có, để tua ngày khi trình bày
     tao_luc: Mapped[datetime] = mapped_column(default=gio_vn)
+    tu_chi: Mapped[bool] = cot_moi(Boolean, False)      # tự chi hoa hồng khi đến ngày
+    tu_chi_ngay: Mapped[str] = cot_moi(String(10), "")  # ngày kiểm tra tự chi gần nhất
+    mdr: Mapped[str] = cot_moi(String(300), "")         # phí theo phương thức (JSON), rỗng là mức mặc định
+    mdr_hoan: Mapped[bool] = cot_moi(Boolean, False)    # phí có được trả lại khi hoàn tiền không
+    thu_hoi: Mapped[bool] = cot_moi(Boolean, True)      # hàng hoàn có nhập lại kho, thu hồi giá vốn không
     chu: Mapped[NguoiDung] = relationship()
+
+    @property
+    def xac_thuc(self):
+        """Dấu tích của Official Account. Trong bản mô phỏng, chỉ các shop mẫu được coi là đã xác thực."""
+        return self.ngay_demo is not None
 
     def bay_gio(self):
         return self.ngay_demo or gio_vn()
@@ -58,7 +76,37 @@ class SanPham(Base):
     dang_ban: Mapped[bool] = mapped_column(default=True)
     co_anh: Mapped[int] = mapped_column(default=0)      # số lần đổi ảnh, 0 là chưa có
     anh: Mapped[bytes | None] = deferred(mapped_column(LargeBinary))
+    nhom_hang: Mapped[str] = cot_moi(String(40), "")
+    giay_to: Mapped[str] = cot_moi(String(300), "")     # số giấy phép, chứng nhận do shop khai
+    co_gia_von: Mapped[bool] = cot_moi(Boolean, True)
+    duyet: Mapped[str] = cot_moi(String(10), "nhap")    # nhap, cho, bo_sung, dat, tu_choi, go
+    bi_go: Mapped[bool] = cot_moi(Boolean, False)       # đã bị gỡ vì vi phạm và chưa được duyệt lại: không bán ở đâu cả
+    ly_do: Mapped[str] = cot_moi(String(300), "")
     shop: Mapped[Shop] = relationship()
+
+
+class ChuongTrinh(Base):
+    """Chương trình cộng tác viên của một shop. cho: chưa có sản phẩm đạt; khoa: bộ phận tuân thủ khóa."""
+    __tablename__ = "chuong_trinh"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = khoa_ngoai("shop.id")
+    ma: Mapped[str] = mapped_column(String(20), unique=True)
+    ten: Mapped[str] = mapped_column(String(60))
+    trang_thai: Mapped[str] = mapped_column(String(10), default="cho")   # cho, dang, ngung, khoa
+    ly_do: Mapped[str] = mapped_column(String(300), default="")
+    tao_luc: Mapped[datetime]
+    shop: Mapped[Shop] = relationship()
+    san_pham: Mapped[list[SanPham]] = relationship(secondary="san_pham_ct", order_by=SanPham.id, viewonly=True)
+
+    def dat(self):
+        """Sản phẩm mở được qua link."""
+        return [p for p in self.san_pham if p.duyet == "dat" and p.dang_ban]
+
+
+class SanPhamCT(Base):
+    __tablename__ = "san_pham_ct"
+    chuong_trinh_id: Mapped[int] = mapped_column(ForeignKey("chuong_trinh.id"), primary_key=True)
+    san_pham_id: Mapped[int] = mapped_column(ForeignKey("san_pham.id"), primary_key=True)
 
 
 class BieuHoaHong(Base):
@@ -83,9 +131,9 @@ class Bac(Base):
 
 
 class ThanhVien(Base):
-    """Một người làm CTV cho một shop."""
+    """Một người làm CTV trong một chương trình."""
     __tablename__ = "thanh_vien"
-    __table_args__ = (UniqueConstraint("shop_id", "nguoi_id"),)
+    __table_args__ = (UniqueConstraint("chuong_trinh_id", "nguoi_id"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     shop_id: Mapped[int] = khoa_ngoai("shop.id")
     nguoi_id: Mapped[int] = khoa_ngoai("nguoi_dung.id")
@@ -93,31 +141,50 @@ class ThanhVien(Base):
     trang_thai: Mapped[str] = mapped_column(String(10))  # moi: được mời, xin: chờ duyệt, dang, ngung, tu_choi
     dong_y_luc: Mapped[datetime | None]
     ngung_luc: Mapped[datetime | None]
+    chuong_trinh_id: Mapped[int | None] = khoa_ngoai("chuong_trinh.id")
+    ngung_boi: Mapped[str] = cot_moi(String(10), "")    # shop hoặc ctv
+    chuong_trinh: Mapped[ChuongTrinh] = relationship()
     nguoi: Mapped[NguoiDung] = relationship()
     shop: Mapped[Shop] = relationship()
 
 
+class DongY(Base):
+    """Từng lần cộng tác viên đồng ý: dieu_khoan hoặc du_lieu. Chỉ thêm, không sửa."""
+    __tablename__ = "dong_y"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    thanh_vien_id: Mapped[int] = khoa_ngoai("thanh_vien.id")
+    loai: Mapped[str] = mapped_column(String(12))
+    phien_ban: Mapped[str] = mapped_column(String(20))
+    luc: Mapped[datetime]
+
+
 class ApDung(Base):
-    """Biểu hoa hồng áp dụng từ một kỳ. thanh_vien_id rỗng là mặc định của shop; bieu_id rỗng là quay về mặc định."""
+    """Biểu hoa hồng áp dụng từ một kỳ. thanh_vien_id rỗng là mặc định của chương trình; bieu_id rỗng là quay về mặc định."""
     __tablename__ = "ap_dung"
     id: Mapped[int] = mapped_column(primary_key=True)
     shop_id: Mapped[int] = khoa_ngoai("shop.id")
     thanh_vien_id: Mapped[int | None] = khoa_ngoai("thanh_vien.id")
     bieu_id: Mapped[int | None] = khoa_ngoai("bieu_hoa_hong.id")
     tu_ky: Mapped[str] = mapped_column(String(7))
+    chuong_trinh_id: Mapped[int | None] = khoa_ngoai("chuong_trinh.id")
     bieu: Mapped[BieuHoaHong | None] = relationship()
 
 
 class ThamSo(Base):
-    """Thời gian giữ, cơ sở tính (1: sau phí MDR) và ngưỡng cảnh báo, áp dụng từ một kỳ."""
+    """Tham số của một chương trình, áp dụng từ một kỳ. delta = 1: tính hoa hồng sau phí MDR."""
     __tablename__ = "tham_so"
-    __table_args__ = (UniqueConstraint("shop_id", "tu_ky"),)
+    __table_args__ = (UniqueConstraint("chuong_trinh_id", "tu_ky"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     shop_id: Mapped[int] = khoa_ngoai("shop.id")
     tu_ky: Mapped[str] = mapped_column(String(7))
     so_ngay_giu: Mapped[int]
     delta: Mapped[int]
     theta: Mapped[float]
+    chuong_trinh_id: Mapped[int | None] = khoa_ngoai("chuong_trinh.id")
+    ngay_chi: Mapped[int] = cot_moi(Integer, 5)         # chi vào ngày này của tháng sau
+    thue: Mapped[str] = cot_moi(String(10), "none")     # none: tắt, withhold: khấu trừ
+    thue_suat: Mapped[float] = cot_moi(Float, 0.0)
+    thue_nguong: Mapped[int] = cot_moi(BigInteger, 0)
 
 
 class DonHang(Base):
@@ -133,11 +200,14 @@ class DonHang(Base):
     da_hoan: Mapped[int] = mapped_column(BigInteger, default=0)
     phuong_thuc: Mapped[str] = mapped_column(String(20), default="")
     mdr: Mapped[float] = mapped_column(default=0.0)
-    thanh_toan: Mapped[str] = mapped_column(String(10), default="cho")   # cho, xong, loi
+    thanh_toan: Mapped[str] = mapped_column(String(10), default="cho")   # cho, xong, loi, huy
     da_giao: Mapped[bool] = mapped_column(default=False)
     tao_luc: Mapped[datetime]
     tra_luc: Mapped[datetime | None]
     ky: Mapped[str | None] = mapped_column(String(7))
+    co_gia_von: Mapped[bool] = cot_moi(Boolean, True)
+    mdr_hoan: Mapped[bool] = cot_moi(Boolean, False)    # chính sách lúc thanh toán, đổi sau không ảnh hưởng đơn cũ
+    thu_hoi: Mapped[bool] = cot_moi(Boolean, True)
     dong: Mapped[list["DongDon"]] = relationship()
     shop: Mapped[Shop] = relationship()
     thanh_vien: Mapped[ThanhVien | None] = relationship()
@@ -162,6 +232,20 @@ class HoanTien(Base):
     luc: Mapped[datetime]
 
 
+class DieuChinh(Base):
+    """Hoa hồng thay đổi do một khoản hoàn, ghi lúc hoàn. Chỉ thêm, không sửa."""
+    __tablename__ = "dieu_chinh"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    hoan_id: Mapped[int] = mapped_column(ForeignKey("hoan_tien.id"), unique=True)
+    don_id: Mapped[int] = khoa_ngoai("don_hang.id")
+    thanh_vien_id: Mapped[int] = khoa_ngoai("thanh_vien.id")
+    ky: Mapped[str] = mapped_column(String(7))
+    can_tru: Mapped[bool]                               # sai: hoàn trong thời gian giữ, chỉ tính lại
+    hh_truoc: Mapped[int] = mapped_column(BigInteger)
+    hh_sau: Mapped[int] = mapped_column(BigInteger)
+    luc: Mapped[datetime]
+
+
 class YeuCauHoan(Base):
     __tablename__ = "yeu_cau_hoan"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -178,8 +262,10 @@ class ChiTra(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     thanh_vien_id: Mapped[int] = khoa_ngoai("thanh_vien.id")
     ky: Mapped[str] = mapped_column(String(7))
-    so_tien: Mapped[int] = mapped_column(BigInteger)
+    so_tien: Mapped[int] = mapped_column(BigInteger)    # trước thuế
     luc: Mapped[datetime]
+    thue: Mapped[int] = cot_moi(BigInteger, 0)
+    tu_dong: Mapped[bool] = cot_moi(Boolean, False)
 
 
 class ThongBao(Base):
@@ -194,6 +280,45 @@ class ThongBao(Base):
     luc: Mapped[datetime]
 
 
+class QuanTam(Base):
+    """Khách bấm Quan tâm Official Account."""
+    __tablename__ = "quan_tam"
+    __table_args__ = (UniqueConstraint("shop_id", "nguoi_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = khoa_ngoai("shop.id")
+    nguoi_id: Mapped[int] = khoa_ngoai("nguoi_dung.id")
+    luc: Mapped[datetime]
+
+
+class BaiViet(Base):
+    """Tin truyền thông: shop soạn một lần, gửi vào khung chat của mọi người đang quan tâm."""
+    __tablename__ = "bai_viet"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = khoa_ngoai("shop.id")
+    san_pham_id: Mapped[int | None] = khoa_ngoai("san_pham.id")     # lấy ảnh sản phẩm làm ảnh bìa
+    tieu_de: Mapped[str] = mapped_column(String(100))
+    noi_dung: Mapped[str] = mapped_column(Text)
+    luc: Mapped[datetime]
+    san_pham: Mapped[SanPham | None] = relationship()
+
+
+class TinNhan(Base):
+    """Tin trong khung chat giữa một khách và một shop. Có don_id là tin giao dịch, có bai_id là tin truyền thông."""
+    __tablename__ = "tin_nhan"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = khoa_ngoai("shop.id")
+    nguoi_id: Mapped[int] = khoa_ngoai("nguoi_dung.id")
+    tu_shop: Mapped[bool]
+    don_id: Mapped[int | None] = khoa_ngoai("don_hang.id")
+    bai_id: Mapped[int | None] = khoa_ngoai("bai_viet.id")
+    tieu_de: Mapped[str] = mapped_column(String(100), default="")
+    noi_dung: Mapped[str] = mapped_column(Text, default="")
+    da_doc: Mapped[bool] = mapped_column(default=False)
+    luc: Mapped[datetime]
+    don: Mapped[DonHang | None] = relationship()
+    bai: Mapped[BaiViet | None] = relationship()
+
+
 class NhatKy(Base):
     __tablename__ = "nhat_ky"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -205,6 +330,42 @@ class NhatKy(Base):
     luc: Mapped[datetime]
 
 
+class KiemDuyet(Base):
+    """Nhật ký kiểm duyệt và gỡ link. Chỉ thêm, không sửa, không xóa."""
+    __tablename__ = "kiem_duyet"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shop_id: Mapped[int] = khoa_ngoai("shop.id")
+    san_pham_id: Mapped[int | None] = khoa_ngoai("san_pham.id")
+    chuong_trinh_id: Mapped[int | None] = khoa_ngoai("chuong_trinh.id")
+    nguoi: Mapped[str] = mapped_column(String(60))
+    viec: Mapped[str] = mapped_column(String(12))       # gui, bo_sung, dat, tu_choi, go, khoa, mo_khoa, khieu_nai, ra_soat
+    can_cu: Mapped[str] = mapped_column(String(120), default="")
+    ly_do: Mapped[str] = mapped_column(Text, default="")
+    noi_dung: Mapped[str] = mapped_column(Text, default="")     # thông tin sản phẩm tại thời điểm đó
+    luc: Mapped[datetime]
+    shop: Mapped[Shop] = relationship()
+    san_pham: Mapped[SanPham | None] = relationship()
+    chuong_trinh: Mapped[ChuongTrinh | None] = relationship()
+
+
+class DanhMucCam(Base):
+    """Từ khóa để hệ thống gợi ý cho người duyệt. nhom là khóa trong kiem_duyet.NHOM."""
+    __tablename__ = "danh_muc_cam"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nhom: Mapped[str] = mapped_column(String(12))
+    tu_khoa: Mapped[str] = mapped_column(String(60), unique=True)
+    nguoi: Mapped[str] = mapped_column(String(60))
+    luc: Mapped[datetime]
+
+
+@event.listens_for(phien_lop := sessionmaker(expire_on_commit=False), "before_flush")
+def _chi_them(s, *_):
+    """Các bảng dấu vết chỉ được thêm bản ghi mới."""
+    sai = [x for x in list(s.deleted) + [y for y in s.dirty if s.is_modified(y)] if isinstance(x, (KiemDuyet, NhatKy, DongY, DieuChinh, HoanTien))]
+    if sai:
+        raise RuntimeError(f"Không được sửa hoặc xóa bản ghi {type(sai[0]).__tablename__}.")
+
+
 class LanThu(Base):
     """Đếm đăng nhập sai và đăng ký, khóa đã được băm nên không lưu địa chỉ mạng thật."""
     __tablename__ = "lan_thu"
@@ -213,7 +374,7 @@ class LanThu(Base):
     luc: Mapped[datetime] = mapped_column(default=gio_vn)
 
 
-phien = scoped_session(sessionmaker(expire_on_commit=False))
+phien = scoped_session(phien_lop)
 dang_ghi = ContextVar("dang_ghi", default=True)         # SQLite: yêu cầu có ghi thì giữ khóa ghi ngay từ đầu
 
 

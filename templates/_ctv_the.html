@@ -1,1 +1,2 @@
-<nav class="the" aria-label="Mục">{% for e, t in [('ctv.tong_quan','Hoa hồng'),('ctv.link','Link bán hàng'),('ctv.chi_tra','Chi trả'),('ctv.chinh_sach','Chính sách')] if e != 'ctv.link' or tv.trang_thai == 'dang' %}<a href="{{ url_for(e, tv_id=tv.id) }}"{% if request.endpoint == e %} aria-current="page"{% endif %}>{{ t }}</a>{% endfor %}</nav>
+{% set muc = [('ctv.tong_quan','tien','Hoa hồng'),('ctv.link','qr','Link bán hàng'),('ctv.chi_tra','lich_su','Chi trả'),('ctv.chinh_sach','giay','Chính sách')] %}
+<nav class="luoi" aria-label="Mục">{% for e, i, t in muc if e != 'ctv.link' or tv.trang_thai == 'dang' %}<a href="{{ url_for(e, tv_id=tv.id) }}"{% if request.endpoint == e %} aria-current="page"{% endif %}>{{ d.ic(i) }}{{ t }}</a>{% endfor %}</nav>

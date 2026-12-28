@@ -1,0 +1,1 @@
+<nav class="the" aria-label="Loại tin nhắn"><a href="{{ url_for('oa.ds') }}"{% if not tv %} aria-current="page"{% endif %}>Của tôi</a>{% for x in lam_ctv %}<a href="{{ url_for('oa.tin_khach', tv_id=x.id) }}"{% if tv and tv.id == x.id %} aria-current="page"{% endif %}>Khách của {{ x.shop.ten }}</a>{% endfor %}</nav>

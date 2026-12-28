@@ -1,5 +1,6 @@
-{% extends 'dt.html' %}{% block ten %}Đổi mật khẩu · Split-Pay{% endblock %}
+{% extends khung_tk %}{% block ten %}Đổi mật khẩu · Split-Pay{% endblock %}
 {% block dau %}<a class="lui" href="{{ url_for('tai_khoan.toi') }}" aria-label="Quay lại">{{ d.ic('lui') }}</a><h1>Đổi mật khẩu</h1>{% endblock %}
+{% block tieu_de %}Đổi mật khẩu{% endblock %}
 {% block noi %}<form method="post" class="o">{{ d.csrf_o() }}
 <label>Mật khẩu hiện tại<input type="password" name="cu" autocomplete="current-password" required></label>
 <label>Mật khẩu mới<input type="password" name="mat_khau" autocomplete="new-password" minlength="8" maxlength="100" required></label>

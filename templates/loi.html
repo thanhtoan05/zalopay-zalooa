@@ -1,2 +1,2 @@
 {% extends 'dt.html' %}{% block dau %}<h1>Split-Pay</h1>{% endblock %}
-{% block noi %}<div class="trong-tron"><p>{{ chu }}</p><a class="nut" href="{{ url_for('mua_hang.trang_chu') }}">Về trang mua sắm</a></div>{% endblock %}
+{% block noi %}<div class="trong-tron"><p>{{ chu }}</p><a class="nut" href="{{ url_for('oa.ds') }}">{{ 'Về trang đầu' if la_tuan_thu() else 'Về shop' if shop_cua_toi() else 'Về Tin nhắn' }}</a></div>{% endblock %}

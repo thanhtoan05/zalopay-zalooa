@@ -1,9 +1,11 @@
 {% extends 'khung.html' %}
-{% block than %}<body class="dt">
+{% block than %}<body class="dt {% block lop %}pay{% endblock %}">
 <header>{% block dau %}{% endblock %}</header>
 <main>{{ d.thong_diep() }}{% block noi %}{% endblock %}</main>
-{% block chan %}{% if nguoi %}{% set n = chua_doc() %}<nav class="duoi" aria-label="Điều hướng">
-{% for u, i, t, b in [(url_for('mua_hang.trang_chu'),'cua','Mua sắm','mua_hang.trang_chu mua_hang.trang_shop'),(url_for('mua_hang.ds_don'),'tui','Đơn hàng','mua_hang.ds_don mua_hang.don'),(url_for('ctv.ds'),'nhom','Cộng tác','ctv.'),(url_for('tai_khoan.thong_bao'),'chuong','Thông báo','tai_khoan.thong_bao'),(url_for('tai_khoan.toi'),'nguoi','Tôi','tai_khoan.toi tai_khoan.doi_mat_khau')] %}
-<a href="{{ u }}"{% if request.endpoint in b.split() or (b == 'ctv.' and request.endpoint.startswith(b)) %} aria-current="page"{% endif %}>{{ d.ic(i) }}{% if i == 'chuong' and n %}<i class="dem">{{ n if n < 100 else '99+' }}</i>{% endif %}<span>{{ t }}</span></a>{% endfor %}
+{% block chan %}{% if shop_cua_toi() %}<nav class="duoi" aria-label="Điều hướng"><a href="{{ url_for('oa.ds') }}">{{ d.ic('nha') }}<span>Quản lý shop</span></a></nav>
+{% elif la_tuan_thu() %}<nav class="duoi" aria-label="Điều hướng"><a href="{{ url_for('tuan_thu.ds') }}">{{ d.ic('nha') }}<span>Kiểm duyệt</span></a></nav>
+{% elif nguoi %}{% set n = chua_doc() %}<nav class="duoi" aria-label="Điều hướng">
+{% set m = tin_moi() %}{% for u, i, t, b in [(url_for('oa.ds'),'chat','Tin nhắn','oa.ds oa.tin_khach'),(url_for('ctv.ds'),'nhom','Cộng tác','ctv.'),(url_for('tai_khoan.thong_bao'),'chuong','Thông báo','tai_khoan.thong_bao'),(url_for('tai_khoan.toi'),'nguoi','Tôi','tai_khoan.toi tai_khoan.doi_mat_khau mua_hang.ds_don')] %}
+<a href="{{ u }}"{% if request.endpoint in b.split() or (b == 'ctv.' and (request.endpoint or '').startswith(b)) %} aria-current="page"{% endif %}>{{ d.ic(i) }}{% set k = {'chuong': n, 'chat': m}.get(i) %}{% if k %}<i class="dem">{{ k if k < 100 else '99+' }}</i>{% endif %}<span>{{ t }}</span></a>{% endfor %}
 </nav>{% endif %}{% endblock %}
 </body>{% endblock %}

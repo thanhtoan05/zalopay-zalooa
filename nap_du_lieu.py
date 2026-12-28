@@ -1,8 +1,12 @@
-"""Nạp 3 shop, 12 cộng tác viên, 183 đơn từ dữ liệu mô phỏng của nhóm.
+"""Nạp dữ liệu mẫu: 3 shop, 12 cộng tác viên, 183 đơn từ bộ dữ liệu mô phỏng của nhóm, 20 khách kèm lịch sử chat, và shop demo Nhà Sách Hạ An.
 
-    python nap_du_lieu.py             nạp vào cơ sở dữ liệu còn trống
-    python nap_du_lieu.py --lam-lai   XÓA HẾT rồi nạp lại từ đầu
+    python nap_du_lieu.py                      nạp vào cơ sở dữ liệu còn trống
+    python nap_du_lieu.py --them-demo          chỉ thêm shop demo và tài khoản tuân thủ, giữ nguyên dữ liệu khác
+    python nap_du_lieu.py --dat-lai-demo       đưa 4 shop mẫu về trạng thái ban đầu, không đụng tới shop và tài khoản người dùng tự tạo
+    python nap_du_lieu.py --cap-tuan-thu <tên> cho một tài khoản đã đăng ký làm bộ phận tuân thủ
+    python nap_du_lieu.py --them-chat          chỉ thêm khách mẫu và lịch sử chat cho các đơn mẫu, giữ nguyên dữ liệu khác
     python nap_du_lieu.py --dat-lai-mat-khau   chỉ đưa mật khẩu tài khoản mẫu về mặc định, giữ nguyên dữ liệu
+    python nap_du_lieu.py --lam-lai            XÓA HẾT rồi nạp lại từ đầu
 
 Mật khẩu của mỗi tài khoản mẫu trùng với tên đăng nhập.
 """
@@ -13,9 +17,12 @@ from pathlib import Path
 
 from sqlalchemy import select
 
-from mo_hinh import (ApDung, Bac, Base, BieuHoaHong, ChiTra, DonHang, HoanTien, NguoiDung, SanPham, Shop, ThamSo, ThanhVien, ket_noi,
+import du_lieu_demo
+import lich_su_chat
+from di_tru import di_tru
+from mo_hinh import (ApDung, Bac, Base, BieuHoaHong, ChiTra, ChuongTrinh, DongY, DonHang, HoanTien, KiemDuyet, NguoiDung, SanPham, SanPhamCT, Shop, ThamSo, ThanhVien, ket_noi,
                      phien as db)
-from nghiep_vu import ky_cua, ngay_chi, quyet_toan, tinh_shop
+from nghiep_vu import bu_dieu_chinh, ky_cua, ngay_chi, quyet_toan, thong_tin_sp, tinh_shop, xoa_shop
 from trang.tai_khoan import bam
 
 GOC = Path(__file__).parent
@@ -36,44 +43,74 @@ SHOP = {   # mã, chủ shop, giới thiệu, sản phẩm: (tên, giá bán, gi
 TEN_CTV = ["Thu Hà", "Minh Khang", "Khánh Vy", "Hải Yến", "Bảo Trân", "Quốc Đạt", "Ngọc Mai", "Phương Linh", "Thanh Tâm", "Gia Hân", "Đức Huy", "Tú Anh"]
 
 
-def nap(noi=print, lam_lai=False):
+MAU = datetime(2026, 9, 1)                              # dấu nhận ra tài khoản và shop mẫu
+
+
+class TaiKhoan:
+    """Lấy hoặc tạo tài khoản mẫu. Tên đã có người thật đăng ký thì dừng, không dùng tài khoản của họ."""
+
+    def __init__(self):
+        self.ds = []
+
+    def __call__(self, tk, ten, vai):
+        n = db.scalar(select(NguoiDung).where(NguoiDung.ten_dang_nhap == tk))
+        if n and n.tao_luc != MAU:
+            raise SystemExit(f"Tên đăng nhập {tk} đã có người khác đăng ký, không nạp được.")
+        if not n:
+            n = NguoiDung(ten_dang_nhap=tk, ten=ten, mat_khau=bam.hash(tk), tao_luc=MAU, xac_thuc_luc=MAU)
+            db.add(n)
+        n.xac_thuc_luc = n.xac_thuc_luc or MAU
+        db.flush()
+        self.ds.append((vai, tk, tk))
+        return n
+
+
+def nap(noi=print, lam_lai=False, demo=False):
     may = db.get_bind()
     if lam_lai:
         Base.metadata.drop_all(may)
     Base.metadata.create_all(may)
     if db.scalar(select(NguoiDung.id).where(NguoiDung.ten_dang_nhap == "ctv01")):
         raise SystemExit("Đã có dữ liệu mẫu. Muốn làm lại từ đầu thì thêm --lam-lai (xóa hết dữ liệu hiện có).")
+    nguoi = TaiKhoan()
+    noi(ba_shop(nguoi))
+    if demo:
+        noi(f"Đã nạp Nhà Sách Hạ An, {du_lieu_demo.tao(nguoi)} đơn.")
+    db.commit()
+    return nguoi.ds + [("Khách mua hàng", n, n) for n in lich_su_chat.ten_khach()]
+
+
+def ba_shop(nguoi):
     D = json.loads((GOC / "du_lieu_mau.json").read_text(encoding="utf8"))
-    ds_tk = []
-
-    def nguoi(tk, ten, vai):
-        n = NguoiDung(ten_dang_nhap=tk, ten=ten, mat_khau=bam.hash(tk), tao_luc=datetime(2026, 9, 1))
-        db.add(n)
-        ds_tk.append((vai, tk, tk))
-        return n
-
-    shop, tv, don = {}, {}, {}
+    shop, tv, don, ct = {}, {}, {}, {}
     for p in D["programs"]:
         ma, tk, ten, mo_ta, ds_sp = SHOP[p["id"]]
         s = shop[p["id"]] = Shop(ma=ma, ten=p["shop"], nganh_hang=p["cat"], mo_ta=mo_ta, chu=nguoi(tk, ten, "Chủ " + p["shop"]),
-                                 ngay_demo=NGAY_DEMO, tao_luc=datetime(2026, 9, 1))
+                                 ngay_demo=NGAY_DEMO, tao_luc=MAU)
         db.add(s)
+        db.flush()
+        c = ct[p["id"]] = ChuongTrinh(shop_id=s.id, ma=p["id"], ten="Cộng tác viên " + s.ten, trang_thai="dang", tao_luc=MAU)
+        db.add(c)
         db.flush()
         for t, gia, von, ton, anh, mt in ds_sp:
             f = GOC / "anh_mau" / f"{anh}.jpg"
-            db.add(SanPham(shop_id=s.id, ten=t, gia=gia, gia_von=von, ton_kho=ton, mo_ta=mt, anh=f.read_bytes(), co_anh=1))
+            x = SanPham(shop_id=s.id, ten=t, gia=gia, gia_von=von, ton_kho=ton, mo_ta=mt, anh=f.read_bytes(), co_anh=1, nhom_hang=s.nganh_hang, duyet="dat")
+            db.add(x)
+            db.flush()
+            db.add_all([SanPhamCT(chuong_trinh_id=c.id, san_pham_id=x.id),
+                        KiemDuyet(shop_id=s.id, san_pham_id=x.id, nguoi="hệ thống", viec="dat", ly_do="Dữ liệu mẫu", noi_dung=thong_tin_sp(x), luc=MAU)])
         b = BieuHoaHong(shop_id=s.id, ten="Lũy tiến 3 bậc", bac=[Bac(moc=m, ty_le=r) for m, r in p["tiers"]])
         db.add(b)
         db.flush()
-        db.add_all([ApDung(shop_id=s.id, bieu_id=b.id, tu_ky=KY_DAU),
-                    ThamSo(shop_id=s.id, tu_ky=KY_DAU, so_ngay_giu=p["hold"], delta=p["delta"], theta=p["theta"])])
+        db.add_all([ApDung(shop_id=s.id, chuong_trinh_id=c.id, bieu_id=b.id, tu_ky=KY_DAU),
+                    ThamSo(shop_id=s.id, chuong_trinh_id=c.id, tu_ky=KY_DAU, so_ngay_giu=p["hold"], delta=p["delta"], theta=p["theta"])])
     for c, ten in zip(D["ctvs"], TEN_CTV):
-        t = tv[c["id"]] = ThanhVien(shop_id=shop[c["prog"]].id, nguoi=nguoi(c["id"].lower(), ten, "CTV của " + shop[c["prog"]].ten), ma=c["id"],
-                                    trang_thai="ngung" if c["left"] else "dang", dong_y_luc=datetime(2026, 9, 1),
+        t = tv[c["id"]] = ThanhVien(shop_id=shop[c["prog"]].id, chuong_trinh_id=ct[c["prog"]].id, nguoi=nguoi(c["id"].lower(), ten, "CTV của " + shop[c["prog"]].ten), ma=c["id"],
+                                    trang_thai="ngung" if c["left"] else "dang", dong_y_luc=MAU,
                                     ngung_luc=datetime.fromisoformat(c["left"]) if c["left"] else None)
         db.add(t)
-    nguoi("khach01", "Anh Tuấn", "Khách mua hàng")
-    db.flush()
+        db.flush()
+        db.add_all(DongY(thanh_vien_id=t.id, loai=x, phien_ban="dữ liệu mẫu", luc=MAU) for x in ("dieu_khoan", "du_lieu"))
     hoan = {}
     for _, o, tien, luc in D["refunds"]:              # khoản hoàn sau ngày demo sẽ được ghi khi tua ngày
         if datetime.fromisoformat(luc) <= NGAY_DEMO:
@@ -90,18 +127,32 @@ def nap(noi=print, lam_lai=False):
             luc = ngay_chi(ky).replace(hour=9)
             kq = tinh_shop(s, luc)
             for t in tv.values():
-                if t.shop_id == s.id and (con := quyet_toan(kq, t.id)["con"]):
+                if t.shop_id == s.id and (con := quyet_toan(kq, t)["con"]):
                     db.add(ChiTra(thanh_vien_id=t.id, ky=ky, so_tien=con, luc=luc))
             db.flush()
+        bu_dieu_chinh(s)
+    so_tin = lich_su_chat.tao()[1] + lich_su_chat.tao_bai()
+    return f"Đã nạp {len(shop)} shop, {len(tv)} cộng tác viên, {len(don)} đơn, {sum(map(len, hoan.values()))} khoản hoàn, {so_tin} tin nhắn."
+
+
+def dat_lai_demo():
+    """Xóa 4 shop mẫu rồi nạp lại. Tài khoản, kể cả của người thật, và shop khác giữ nguyên."""
+    ma = [x[0] for x in SHOP.values()] + [du_lieu_demo.MA_SHOP]
+    for s in db.scalars(select(Shop).where(Shop.ma.in_(ma), Shop.tao_luc == MAU, Shop.ngay_demo.isnot(None))).all():
+        xoa_shop(s)
+    if con := db.scalars(select(Shop.ma).where(Shop.ma.in_(ma))).all():
+        raise SystemExit(f"Shop {', '.join(con)} không phải shop mẫu, không đặt lại được.")
+    nguoi = TaiKhoan()
+    chu = ba_shop(nguoi)
+    so = du_lieu_demo.tao(nguoi)
     db.commit()
-    noi(f"Đã nạp {len(shop)} shop, {len(tv)} cộng tác viên, {len(don)} đơn, {sum(map(len, hoan.values()))} khoản hoàn.")
-    return ds_tk
+    return f"{chu}\nĐã nạp Nhà Sách Hạ An, {so} đơn."
 
 
 def dat_lai_mat_khau():
     """Đặt mật khẩu tài khoản mẫu về trùng tên đăng nhập. Không đụng tới tài khoản người dùng tự đăng ký."""
-    ten = [s[1] for s in SHOP.values()] + [f"ctv{i:02d}" for i in range(1, 13)] + ["khach01"]
-    ds = db.scalars(select(NguoiDung).where(NguoiDung.ten_dang_nhap.in_(ten), NguoiDung.tao_luc == datetime(2026, 9, 1))).all()
+    ten = [s[1] for s in SHOP.values()] + [f"ctv{i:02d}" for i in range(1, 13)] + [du_lieu_demo.CHU[0], du_lieu_demo.TUAN_THU[0]] + [c[0] for c in du_lieu_demo.CTV] + lich_su_chat.ten_khach()
+    ds = db.scalars(select(NguoiDung).where(NguoiDung.ten_dang_nhap.in_(ten), NguoiDung.tao_luc == MAU)).all()
     for n in ds:
         n.mat_khau = bam.hash(n.ten_dang_nhap)
         n.phien += 1                                    # đăng xuất các máy đang dùng mật khẩu cũ
@@ -111,11 +162,41 @@ def dat_lai_mat_khau():
 
 if __name__ == "__main__":
     may = ket_noi()
+    if "--lam-lai" not in sys.argv:
+        di_tru(may)
+    if "--them-demo" in sys.argv:
+        so = du_lieu_demo.tao(TaiKhoan())
+        db.commit()
+        print(f"Đã thêm Nhà Sách Hạ An, {so} đơn, và tài khoản tuân thủ tuanthu." if so else "Đã có shop demo, không cần thêm.")
+        raise SystemExit
+    if "--dat-lai-demo" in sys.argv:
+        print("Sẽ xóa đơn, tin nhắn và cộng tác viên của 4 shop mẫu, kể cả những gì người dùng đã làm ở các shop đó, rồi nạp lại.")
+        if input(f"Dữ liệu tại {may.url.host or may.url.database}. Gõ DAT LAI để tiếp tục: ") != "DAT LAI":
+            raise SystemExit("Đã hủy.")
+        print(dat_lai_demo())
+        raise SystemExit
+    if "--cap-tuan-thu" in sys.argv:
+        ten = sys.argv[-1]
+        n = db.scalar(select(NguoiDung).where(NguoiDung.ten_dang_nhap == ten))
+        if not n:
+            raise SystemExit(f"Không có tài khoản {ten}.")
+        if db.scalar(select(Shop.id).where(Shop.chu_id == n.id).limit(1)) or db.scalar(select(ThanhVien.id).where(ThanhVien.nguoi_id == n.id).limit(1)):
+            raise SystemExit("Tài khoản này đang có shop hoặc đang làm cộng tác viên nên không kiểm duyệt được.")
+        n.vai, n.phien = "tuan_thu", n.phien + 1
+        db.commit()
+        print(f"{ten} đã là tài khoản tuân thủ. Đăng nhập lại để dùng.")
+        raise SystemExit
     if "--dat-lai-mat-khau" in sys.argv:
         print(f"Đã đặt lại mật khẩu cho {dat_lai_mat_khau()} tài khoản mẫu.")
+        raise SystemExit
+    if "--them-chat" in sys.argv:
+        so_don, so_tin = lich_su_chat.tao()
+        so_bai = lich_su_chat.tao_bai()
+        db.commit()
+        print(f"Đã thêm {so_tin} tin cho {so_don} đơn mẫu và {so_bai} tin truyền thông." if so_don or so_bai else "Đã có lịch sử chat, không cần thêm.")
         raise SystemExit
     lam_lai = "--lam-lai" in sys.argv
     if lam_lai and input(f"Sẽ XÓA HẾT dữ liệu tại {may.url.host or may.url.database}. Gõ XOA để tiếp tục: ") != "XOA":
         raise SystemExit("Đã hủy.")
-    nap(lam_lai=lam_lai)
+    nap(lam_lai=lam_lai, demo=True)
     print("Mật khẩu của tài khoản mẫu trùng với tên đăng nhập.")

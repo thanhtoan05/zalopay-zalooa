@@ -1,4 +1,5 @@
-{% extends 'dt.html' %}{% block ten %}Thông báo · Split-Pay{% endblock %}
+{% extends khung_tk %}{% block ten %}Thông báo · Split-Pay{% endblock %}
 {% block dau %}<h1>Thông báo</h1>{% if ds|rejectattr('da_doc')|list %}<form method="post" action="{{ url_for('tai_khoan.doc_het') }}">{{ d.csrf_o() }}<button class="chu">Đọc hết</button></form>{% endif %}{% endblock %}
+{% block tieu_de %}Thông báo{% endblock %}{% block nut %}{% if ds|rejectattr('da_doc')|list %}<form method="post" action="{{ url_for('tai_khoan.doc_het') }}">{{ d.csrf_o() }}<button class="nut">Đọc hết</button></form>{% endif %}{% endblock %}
 {% block noi %}{% if ds %}<ul class="ds tb">{% for t in ds %}<li{% if not t.da_doc %} class="moi"{% endif %}><form method="post" action="{{ url_for('tai_khoan.mo_thong_bao', id_=t.id) }}">{{ d.csrf_o() }}<button><b>{{ t.tieu_de }}</b><span>{{ t.noi_dung }}</span><small>{{ t.luc|gio }}</small></button></form></li>{% endfor %}</ul>
 {% else %}<p class="trong-tron">Chưa có thông báo.</p>{% endif %}{% endblock %}

@@ -1,7 +1,9 @@
 {% extends 'dt.html' %}{% block ten %}{{ tv.shop.ten }} · Cộng tác viên{% endblock %}
-{% block dau %}<a class="lui" href="{{ url_for('ctv.ds') }}" aria-label="Quay lại">{{ d.ic('lui') }}</a><h1>{{ tv.shop.ten }}<small>Mã {{ tv.ma }}{% if tv.shop.ngay_demo %} · {{ tv.shop.bay_gio()|ngay }}{% endif %}</small></h1>{% endblock %}
+{% block dau %}<a class="lui" href="{{ url_for('ctv.ds') }}" aria-label="Quay lại">{{ d.ic('lui') }}</a><h1>{{ tv.shop.ten }}<small>{{ tv.chuong_trinh.ten }} · mã {{ tv.ma }}{% if tv.shop.ngay_demo %} · {{ tv.shop.bay_gio()|ngay }}{% endif %}</small></h1>{% endblock %}
 {% block noi %}{% include '_ctv_the.html' %}
-<section class="o giua"><img class="qr" src="{{ url_for('ctv.qr', tv_id=tv.id) }}" alt="Mã QR của link bán hàng" width="220" height="220">
-<p class="url" id="url">{{ url }}</p><button class="nut chinh rong" type="button" data-chep="url">Sao chép link</button></section>
-<p class="mo">Khách mở link này rồi mua ở {{ tv.shop.ten }} thì đơn được tính cho bạn.</p>
-<details class="o"><summary>Rời chương trình</summary><form method="post" action="{{ url_for('ctv.roi', tv_id=tv.id) }}">{{ d.csrf_o() }}<p>Link sẽ ngừng tính hoa hồng ngay. Hoa hồng đã có vẫn được chi đúng kỳ.</p><button class="nut nguy">Rời {{ tv.shop.ten }}</button></form></details>{% endblock %}
+{% if ct.trang_thai != 'dang' %}<p class="bao bad">{{ 'Chương trình bị khóa' if ct.trang_thai == 'khoa' else 'Chương trình đang dừng' }}{% if ct.ly_do %}: {{ ct.ly_do }}{% endif %}. Link không mở được, hãy gỡ link đã chia sẻ.</p>{% else %}
+<section class="o giua"><img class="qr" src="{{ url_for('ctv.qr', tv_id=tv.id, duoi='svg') }}" alt="Mã QR của link bán hàng" width="220" height="220">
+<p class="url" id="url">{{ url }}</p><button class="nut chinh rong" type="button" data-chep="url">Sao chép link</button><a class="nut rong" href="{{ url_for('ctv.qr', tv_id=tv.id, duoi='png') }}" download>Tải mã QR</a></section>
+<h2>Link từng sản phẩm</h2><ul class="ds">{% for p, u in sp %}<li><div class="hai"><b>{{ p.ten }}</b><span class="r"><button class="chu" type="button" data-chep="u{{ p.id }}">Sao chép</button></span><small id="u{{ p.id }}" class="url">{{ u }}</small></div></li>{% endfor %}</ul>{% endif %}
+{% for p in go %}<p class="bao bad"><b>{{ p.ten }}</b> đã bị gỡ: {{ p.ly_do }} Hãy gỡ link đã chia sẻ cho sản phẩm này.</p>{% endfor %}
+<details class="o"><summary>Rời chương trình</summary><form method="post" action="{{ url_for('ctv.roi', tv_id=tv.id) }}">{{ d.csrf_o() }}<p>Link sẽ ngừng tính hoa hồng ngay. Hoa hồng đã có vẫn được chi đúng kỳ, sau khi trừ số cấn trừ còn lại.</p><button class="nut nguy">Rời {{ tv.shop.ten }}</button></form></details>{% endblock %}

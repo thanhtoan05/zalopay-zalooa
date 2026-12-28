@@ -1,0 +1,5 @@
+{% extends 'tuan_thu/khung.html' %}{% block tieu_de %}{{ ct.ten }}{% endblock %}{% block nut %}{{ d.tt_ct(ct) }}{% endblock %}
+{% block noi %}<p class="mo">{{ ct.shop.ten }}, mã {{ ct.ma }}, tạo {{ ct.tao_luc|ngay }}</p>{% if ct.ly_do %}<p class="bao bad">{{ ct.ly_do }}</p>{% endif %}{% if so_go > 1 %}<p class="bao cho">Shop này đã bị gỡ sản phẩm {{ so_go }} lần.</p>{% endif %}
+<ul class="viec">{% for p in ct.san_pham if p.duyet != 'nhap' %}<li><a href="{{ url_for('tuan_thu.san_pham', id_=p.id) }}">{{ p.ten }} {{ d.tt_duyet(p, tt) }}</a></li>{% endfor %}</ul>
+<h2>{{ 'Mở khóa' if ct.trang_thai == 'khoa' else 'Khóa chương trình' }}</h2><form method="post" class="nhap">{{ d.csrf_o() }}<label>Lý do<textarea name="ly_do" rows="2" maxlength="300" required></textarea></label><div>{% if ct.trang_thai == 'khoa' %}<button class="nut chinh" name="viec" value="mo_khoa">Mở khóa</button>{% else %}<button class="nut nguy" name="viec" value="khoa">Khóa</button>{% endif %}</div><p class="mo">Khóa thì mọi link ngừng hoạt động và không nhận cộng tác viên mới. Hoa hồng đã ghi nhận giữ nguyên.</p></form>
+<h2>Nhật ký</h2>{% include 'tuan_thu/_nhat_ky.html' %}{% endblock %}

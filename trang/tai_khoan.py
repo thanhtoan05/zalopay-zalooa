@@ -6,10 +6,11 @@ from flask import Blueprint, current_app, flash, g, redirect, render_template, r
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 
-from mo_hinh import NguoiDung, Shop, ThongBao, phien as db
+from mo_hinh import NguoiDung, ThongBao, gio_vn, phien as db
 from nghiep_vu import Loi
 
-from .chung import bao_loi, can_dang_nhap, chu, qua_nhieu, them_lan
+from .chung import bao_loi, can_dang_nhap, chu, la_tuan_thu, qua_nhieu, them_lan
+from .shop import duoc_mo_shop
 
 bp = Blueprint("tai_khoan", __name__)
 bam = PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1)     # vừa đủ cho máy chủ 512 MB
@@ -30,7 +31,7 @@ def vao(nguoi):
 
 def noi_tiep():
     t = request.values.get("tiep") or ""
-    return t if re.match(r"/(?![/\\])[^\\\s]*$", t) else url_for("mua_hang.trang_chu")
+    return t if re.match(r"/(?![/\\])[^\\\s]*$", t) else url_for("oa.ds")
 
 
 def mat_khau_moi(ten):
@@ -85,7 +86,7 @@ def dang_ky():
             them_lan(f"dk:{request.remote_addr}")
             db.commit()
             vao(n)
-            return redirect(noi_tiep())
+            return redirect(url_for("shop.mo_shop") if request.form.get("loai") == "shop" else noi_tiep())
         except IntegrityError:
             bao_loi("Tên đăng nhập đã có người dùng.")
         except Loi as e:
@@ -107,7 +108,23 @@ def toi():
         db.commit()
         flash("Đã lưu.")
         return redirect(url_for(".toi"))
-    return render_template("toi.html", shops=db.scalars(select(Shop).where(Shop.chu_id == g.nguoi.id).order_by(Shop.id)).all())
+    return render_template("toi.html", mo_shop=not la_tuan_thu() and duoc_mo_shop())
+
+
+@bp.route("/toi/xac-thuc", methods=["GET", "POST"])
+@can_dang_nhap
+def xac_thuc():
+    """F-06, mô phỏng: chỉ lưu kết quả và thời điểm. Không hỏi, không lưu giấy tờ."""
+    if request.method == "POST":
+        if request.form.get("cu_tru") == "nuoc_ngoai":
+            raise Loi("Giai đoạn này chưa hỗ trợ người ở nước ngoài.")
+        if request.form.get("cu_tru") != "viet_nam":
+            raise Loi("Hãy chọn nơi cư trú.")
+        g.nguoi.xac_thuc_luc = g.nguoi.xac_thuc_luc or gio_vn()
+        db.commit()
+        flash("Đã xác thực danh tính.")
+        return redirect(noi_tiep() if request.form.get("tiep") else url_for(".toi"))
+    return render_template("xac_thuc.html")
 
 
 @bp.route("/toi/mat-khau", methods=["GET", "POST"])

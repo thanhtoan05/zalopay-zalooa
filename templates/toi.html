@@ -1,10 +1,14 @@
-{% extends 'dt.html' %}{% block ten %}Tôi · Split-Pay{% endblock %}
-{% block dau %}<h1>{{ nguoi.ten }}</h1><small>{{ nguoi.ten_dang_nhap }}</small>{% endblock %}
-{% block noi %}
-<h2>Shop của tôi</h2>
-<ul class="ds">{% for s in shops %}<li><a href="{{ url_for('shop.tong_quan', ma=s.ma) }}"><b>{{ s.ten }}</b><small>{{ s.nganh_hang }}</small></a></li>{% endfor %}
-<li><a href="{{ url_for('shop.mo_shop') }}">Mở shop {{ 'khác' if shops else 'để bán hàng' }}</a></li></ul>
-<h2>Tài khoản</h2>
-<form method="post" class="o">{{ d.csrf_o() }}<label>Tên hiển thị<input name="ten_hien_thi" value="{{ nguoi.ten }}" maxlength="40" required></label><button class="nut">Lưu tên</button></form>
-<ul class="ds"><li><a href="{{ url_for('tai_khoan.doi_mat_khau') }}">Đổi mật khẩu</a></li></ul>
-<form method="post" action="{{ url_for('tai_khoan.dang_xuat') }}">{{ d.csrf_o() }}<button class="nut rong">Đăng xuất</button></form>{% endblock %}
+{% extends khung_tk %}{% block ten %}Tôi · Split-Pay{% endblock %}
+{% block dau %}<h1>Tài khoản</h1>{% endblock %}
+{% block tieu_de %}Tài khoản{% endblock %}
+{% block noi %}{% set shops = shop_cua_toi() %}
+<div class="hoso">{{ d.ava(nguoi) }}<div><b>{{ nguoi.ten }}</b><span class="mo">Tên đăng nhập: {{ nguoi.ten_dang_nhap }}</span></div></div>
+{% if not shops and not la_tuan_thu() %}<nav class="luoi" aria-label="Lối tắt"><a href="{{ url_for('mua_hang.ds_don') }}">{{ d.ic('don') }}Đơn hàng</a><a href="{{ url_for('ctv.ds') }}">{{ d.ic('tien') }}Hoa hồng</a><a href="{{ url_for('oa.ds') }}">{{ d.ic('chat') }}Tin nhắn</a><a href="{{ url_for('tai_khoan.thong_bao') }}">{{ d.ic('chuong') }}Thông báo</a></nav>{% endif %}
+{% if mo_shop %}<h2>{{ 'Shop của tôi' if shops else 'Bán hàng' }}</h2>
+<ul class="ds">{% for s in shops %}<li><a class="cd" href="{{ url_for('shop.tong_quan', ma=s.ma) }}">{{ d.caidat('cua', s.ten, s.nganh_hang) }}</a></li>{% endfor %}
+<li><a class="cd" href="{{ url_for('shop.mo_shop') }}">{{ d.caidat('them', 'Mở shop khác' if shops else 'Mở shop') }}</a></li></ul>{% endif %}
+<h2>Cài đặt</h2>
+<ul class="ds"><li><details><summary class="cd">{{ d.caidat('ten', 'Tên hiển thị', nguoi.ten) }}</summary><form method="post">{{ d.csrf_o() }}<input name="ten_hien_thi" value="{{ nguoi.ten }}" aria-label="Tên hiển thị" maxlength="40" required><button class="nut">Lưu tên</button></form></details></li>
+{% if not la_tuan_thu() %}<li><a class="cd" href="{{ url_for('tai_khoan.xac_thuc') }}">{{ d.caidat('nguoi', 'Xác thực danh tính', 'Đã xác thực ' ~ nguoi.xac_thuc_luc|ngay if nguoi.xac_thuc_luc else 'Chưa xác thực') }}</a></li>{% endif %}
+<li><a class="cd" href="{{ url_for('tai_khoan.doi_mat_khau') }}">{{ d.caidat('khoa', 'Đổi mật khẩu') }}</a></li>
+<li><form method="post" action="{{ url_for('tai_khoan.dang_xuat') }}">{{ d.csrf_o() }}<button class="cd">{{ d.caidat('ra', 'Đăng xuất') }}</button></form></li></ul>{% endblock %}

@@ -69,3 +69,17 @@ class Khach:
 
     def dang_nhap(self, ten, mk):
         return self.post("/dang-nhap", "/dang-nhap", ten=ten, mat_khau=mk)
+
+
+def link(app, ma_ctv, sp=None):
+    """Link giới thiệu có chữ ký, dạng đường dẫn trong web."""
+    from mo_hinh import ThanhVien, phien as db
+    from sqlalchemy import select
+    from trang.chung import link_ctv
+    with app.test_request_context():
+        u = link_ctv(db.scalar(select(ThanhVien).where(ThanhVien.ma == ma_ctv)), sp).removeprefix("http://localhost")
+    db.remove()
+    return u
+
+
+CHINH_SACH = {"so_ngay_giu": "7", "ngay_chi": "5", "theta": "10", "delta": "1", "thue": "none"}

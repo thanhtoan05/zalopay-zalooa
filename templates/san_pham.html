@@ -1,7 +1,6 @@
-{% extends 'dt.html' %}{% block ten %}{{ sp.ten }} · Split-Pay{% endblock %}
-{% block dau %}<a class="lui" href="{{ url_for('mua_hang.trang_shop', ma=sp.shop.ma) }}" aria-label="Quay lại">{{ d.ic('lui') }}</a><h1>{{ sp.shop.ten }}</h1>{% endblock %}
+{% extends 'mini.html' %}{% set oa = sp.shop %}{% block ten %}{{ sp.ten }} · Split-Pay{% endblock %}
+{% block lui %}{{ url_for('mua_hang.trang_shop', ma=oa.ma) }}{% endblock %}
 {% block noi %}{{ d.anh_sp(sp, 'to') }}
 <p class="gia">{{ sp.gia|vnd }}</p><h2 class="tensp">{{ sp.ten }}</h2><p class="xd">{{ sp.mo_ta }}</p><p class="mo">{{ 'Còn ' ~ sp.ton_kho|so if sp.ton_kho > 0 else 'Hết hàng' }}</p>{% endblock %}
 {% block chan %}{% if sp.ton_kho > 0 %}<form class="day" method="post" action="{{ url_for('mua_hang.mua', id_=sp.id) }}">{{ d.csrf_o() }}
-{% if nguoi %}<div class="sl"><button type="button" data-cong="-1" aria-label="Bớt một">−</button><input name="so_luong" value="1" inputmode="numeric" aria-label="Số lượng" data-toi-da="{{ [sp.ton_kho, 99]|min }}"><button type="button" data-cong="1" aria-label="Thêm một">+</button></div><button class="nut chinh">Mua ngay</button>
-{% else %}<a class="nut chinh" href="{{ url_for('tai_khoan.dang_nhap', tiep=request.path) }}">Đăng nhập để mua</a>{% endif %}</form>{% endif %}{% endblock %}
+<div class="sl"><button type="button" data-cong="-1" aria-label="Bớt một">−</button><input name="so_luong" value="1" inputmode="numeric" aria-label="Số lượng" data-toi-da="{{ [sp.ton_kho, 99]|min }}"><button type="button" data-cong="1" aria-label="Thêm một">+</button></div><button class="nut chinh">Mua ngay</button></form>{% endif %}{% endblock %}

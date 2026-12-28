@@ -1,0 +1,4 @@
+{% extends 'tuan_thu/khung.html' %}{% block tieu_de %}Danh mục từ chối{% endblock %}
+{% block noi %}<p>Sản phẩm có từ khóa dưới đây được đánh dấu để người duyệt xem kỹ. Thêm từ khóa thì sản phẩm đã duyệt có từ đó phải duyệt lại.</p>
+<form method="post" class="loc">{{ d.csrf_o() }}<label>Nhóm<select name="nhom">{% for k, t in NHOM.items() %}<option value="{{ k }}">{{ t }}</option>{% endfor %}</select></label><label>Từ khóa<input name="tu_khoa" maxlength="60" required></label><button class="nut chinh">Thêm</button></form>
+{% for t, ds in nhom %}<h2>{{ t }}</h2><p>{% for x in ds %}<span class="nhan">{{ x.tu_khoa }}</span> {% else %}<span class="mo">Chưa có từ khóa.</span>{% endfor %}</p>{% endfor %}{% endblock %}

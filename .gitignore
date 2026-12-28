@@ -6,3 +6,5 @@ __pycache__/
 .env
 tai_khoan_mau.txt
 .venv/
+docs/references/
+*.truoc_di_tru_*.db

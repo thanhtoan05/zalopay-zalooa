@@ -2,6 +2,7 @@
 {% block dau %}<h1>Split-Pay</h1>{% endblock %}
 {% block noi %}<form method="post" class="vao">{{ d.csrf_o() }}<input type="hidden" name="tiep" value="{{ request.values.get('tiep','') }}">
 <h2>Tạo tài khoản</h2>
+<fieldset><label class="chon"><input type="radio" name="loai" value="khach"{% if request.form.get('loai') != 'shop' %} checked{% endif %}>Mua hàng, làm cộng tác viên</label><label class="chon"><input type="radio" name="loai" value="shop"{% if request.form.get('loai') == 'shop' %} checked{% endif %}>Mở shop bán hàng</label></fieldset>
 <label>Tên đăng nhập<input name="ten" value="{{ request.form.get('ten','') }}" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="4" maxlength="20" required><small>Chữ không dấu, số, gạch dưới</small></label>
 <label>Tên hiển thị<input name="ten_hien_thi" value="{{ request.form.get('ten_hien_thi','') }}" autocomplete="off" maxlength="40" required><small>Đặt biệt danh, đừng dùng họ tên đầy đủ</small></label>
 <label>Mật khẩu<input type="password" name="mat_khau" autocomplete="new-password" minlength="8" maxlength="100" required><small>Từ 8 ký tự</small></label>
