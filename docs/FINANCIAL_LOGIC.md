@@ -90,4 +90,4 @@ Khi chương trình đã có người tham gia, thay đổi biểu và chính s�
 
 ## Chênh lệch với notebook
 
-Notebook giữ số lẻ, web làm tròn từng đơn đến đồng. So 1.056 giá trị trên cùng dữ liệu, chênh nhiều nhất 1,57đ và có 8 giá trị chênh từ 1đ trở lên. Đây là chênh lệch làm tròn, không phải khác công thức.
+[Notebook](https://colab.research.google.com/drive/1AgoMT0Gq8YPr86vM9a8avExiAgEveC-j?usp=sharing) giữ số lẻ, web làm tròn từng đơn đến đồng. So 1.056 giá trị trên cùng dữ liệu, chênh nhiều nhất 1,57đ và có 8 giá trị chênh từ 1đ trở lên. Đây là chênh lệch làm tròn, không phải khác công thức.

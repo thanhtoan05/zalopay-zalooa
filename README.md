@@ -47,6 +47,7 @@ Có thể bấm **Đăng ký** để tạo tài khoản mới. Nếu ai đó đ�
 
 ## Tài liệu
 
+- [Notebook trên Google Colab](https://colab.research.google.com/drive/1AgoMT0Gq8YPr86vM9a8avExiAgEveC-j?usp=sharing), luôn là bản mới nhất của nhóm
 - [Kịch bản trình bày](docs/DEMO_GUIDE.md)
 - [Đưa web lên mạng](HUONG_DAN.md)
 - [Logic tài chính](docs/FINANCIAL_LOGIC.md)
