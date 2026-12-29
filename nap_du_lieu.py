@@ -138,7 +138,7 @@ def ba_shop(nguoi, chi=None):
                     db.add(ChiTra(thanh_vien_id=t.id, ky=ky, so_tien=con, luc=luc))
             db.flush()
         bu_dieu_chinh(s)
-    so_tin = lich_su_chat.tao()[1] + lich_su_chat.tao_bai()
+    so_tin = lich_su_chat.tao()[1]
     return f"Đã nạp {len(shop)} shop, {len(tv)} cộng tác viên, {len(don)} đơn, {sum(map(len, hoan.values()))} khoản hoàn, {so_tin} tin nhắn."
 
 
@@ -213,9 +213,8 @@ if __name__ == "__main__":
         raise SystemExit
     if "--them-chat" in sys.argv:
         so_don, so_tin = lich_su_chat.tao()
-        so_bai = lich_su_chat.tao_bai()
         db.commit()
-        print(f"Đã thêm {so_tin} tin cho {so_don} đơn mẫu và {so_bai} tin truyền thông." if so_don or so_bai else "Đã có lịch sử chat, không cần thêm.")
+        print(f"Đã thêm {so_tin} tin cho {so_don} đơn mẫu." if so_don else "Đã có lịch sử chat, không cần thêm.")
         raise SystemExit
     lam_lai = "--lam-lai" in sys.argv
     if lam_lai and input(f"Sẽ XÓA HẾT dữ liệu tại {may.url.host or may.url.database}. Gõ XOA để tiếp tục: ") != "XOA":

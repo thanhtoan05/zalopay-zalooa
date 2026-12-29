@@ -1,22 +1,22 @@
 """Khung chat với Official Account: danh sách trò chuyện, tin giao dịch.
 
 Theo tài liệu Zalo OA: khách mở Mini App bán hàng từ menu trong khung chat; tin về đơn hàng có tiêu đề, nội dung,
-bảng thông tin và tối đa 4 nút. Khách chỉ thấy shop mình đã mua, đã xin làm cộng tác viên hoặc từng nhận tin.
+bảng thông tin và tối đa 4 nút. Khách chỉ thấy shop mình đã mua hoặc đã xin làm cộng tác viên.
 Không có ô nhập tin vì phía shop không có hộp thư; khách dùng menu của khung chat.
 """
 from datetime import datetime
-from types import SimpleNamespace
 
 from flask import Blueprint, abort, g, redirect, render_template, request, url_for
 from sqlalchemy import func, select, update
 
-from mo_hinh import DonHang, NguoiDung, SanPham, Shop, ThanhVien, TinNhan, phien as db
+from mo_hinh import SanPham, Shop, ThanhVien, TinNhan, phien as db
 
-from .chung import can_dang_nhap, cua_ctv, cua_khach, khong_dau, la_tuan_thu, shop_dang_mo
+from .chung import can_dang_nhap, cua_khach, khong_dau, la_tuan_thu, shop_dang_mo
 
 bp = Blueprint("oa", __name__)
 SO_TIN = 80
 MOI_NHAT = (TinNhan.luc.desc(), TinNhan.id.desc())
+KHONG_QC = TinNhan.bai_id.is_(None)                     # dữ liệu nạp từ bản cũ còn tin quảng cáo, nay không hiện nữa
 
 
 def lay_shop(ma):
@@ -44,8 +44,8 @@ def ds():
     if shop := shop_dang_mo():
         return redirect(url_for("shop.tong_quan", ma=shop.ma))
     toi, tim = g.nguoi.id, request.args.get("tim", "").strip()[:60]
-    cuoi = tin_cuoi(TinNhan.nguoi_id == toi, theo=TinNhan.shop_id)
-    chua = dict(db.execute(select(TinNhan.shop_id, func.count()).where(TinNhan.nguoi_id == toi, TinNhan.tu_shop.is_(True), TinNhan.da_doc.is_(False))
+    cuoi = tin_cuoi(TinNhan.nguoi_id == toi, KHONG_QC, theo=TinNhan.shop_id)
+    chua = dict(db.execute(select(TinNhan.shop_id, func.count()).where(TinNhan.nguoi_id == toi, KHONG_QC, TinNhan.tu_shop.is_(True), TinNhan.da_doc.is_(False))
                            .group_by(TinNhan.shop_id)).all())
     if tim:
         co_hang = select(SanPham.id).where(SanPham.shop_id == Shop.id, SanPham.dang_ban.is_(True), SanPham.bi_go.is_(False)).exists()
@@ -53,7 +53,7 @@ def ds():
     else:
         shops = db.scalars(select(Shop).where(Shop.id.in_(cuoi))).all()
     shops = sorted(shops, key=lambda s: (cuoi[s.id].luc, cuoi[s.id].id) if s.id in cuoi else (datetime.min, 0), reverse=True)
-    return render_template("tin_nhan.html", shops=shops, cuoi=cuoi, chua=chua, tim=tim, lam_ctv=dang_lam_ctv())
+    return render_template("tin_nhan.html", shops=shops, cuoi=cuoi, chua=chua, tim=tim)
 
 
 @bp.get("/oa/<ma>")
@@ -65,57 +65,8 @@ def chat(ma):
     if any(t.tu_shop and not t.da_doc for t in tin):
         db.execute(update(TinNhan).where(*dk, TinNhan.tu_shop.is_(True)).values(da_doc=True))
         db.commit()
-    return render_template("chat.html", oa=shop, tin=tin, xem=luot_xem(tin), tv=lam_ctv(shop))
+    return render_template("chat.html", oa=shop, tin=tin, tv=lam_ctv(shop))
 
 
-# ---------- Danh sách và nội dung các cuộc trò chuyện ----------
-def cac_cuoc(shop, *dk):
-    """Các cuộc trò chuyện của shop, mới nhất trước: (khách, tin cuối). Người chỉ mới quan tâm mà chưa nhắn hay mua thì không có."""
-    cuoi = tin_cuoi(TinNhan.shop_id == shop.id, TinNhan.bai_id.is_(None), *dk, theo=TinNhan.nguoi_id)
-    khach = {n.id: n for n in db.scalars(select(NguoiDung).where(NguoiDung.id.in_(cuoi)))}
-    return [(khach[k], t) for k, t in sorted(cuoi.items(), key=lambda x: (x[1].luc, x[1].id), reverse=True)]
-
-
-def luot_xem(tin):
-    """Số người đã mở khung chat sau khi nhận từng tin truyền thông."""
-    ids = {t.bai_id for t in tin if t.bai_id}
-    return dict(db.execute(select(TinNhan.bai_id, func.count()).where(TinNhan.bai_id.in_(ids), TinNhan.da_doc.is_(True)).group_by(TinNhan.bai_id)).all()) if ids else {}
-
-
-def lay_tin(shop, khach_id, *dk):
-    return db.scalars(select(TinNhan).where(TinNhan.shop_id == shop.id, TinNhan.nguoi_id == khach_id, *dk).order_by(*MOI_NHAT).limit(SO_TIN)).all()[::-1]
-
-
-# ---------- Cộng tác viên đang làm xem tin về đơn từ link của mình, không trả lời, không thấy tên khách (US-06) ----------
-def dang_lam_ctv():
-    return db.scalars(select(ThanhVien).where(ThanhVien.nguoi_id == g.nguoi.id, ThanhVien.trang_thai == "dang").order_by(ThanhVien.id)).all()
-
-
-def khach_an(n):
-    """Thay tên khách bằng một số, cùng một khách luôn là cùng một số."""
-    return SimpleNamespace(id=n.id, ten=f"Khách {n.id}", xac_thuc=False)
-
-
-def tin_don_minh(tv):
-    """Chỉ tin về đơn từ link của chính cộng tác viên này (Bảng 3.7 của báo cáo); bỏ tin khách tự gõ và tin về đơn của người khác."""
-    return TinNhan.don_id.in_(select(DonHang.id).where(DonHang.thanh_vien_id == tv.id))
-
-
-def la_khach(shop):
-    """Bỏ cuộc trò chuyện riêng của shop với các cộng tác viên."""
-    return TinNhan.nguoi_id.not_in(select(ThanhVien.nguoi_id).where(ThanhVien.shop_id == shop.id, ThanhVien.dong_y_luc.isnot(None)))
-
-
-@bp.get("/ctv/<int:tv_id>/tin-nhan")
-@cua_ctv("dang")
-def tin_khach(tv):
-    return render_template("tin_khach.html", tv=tv, lam_ctv=dang_lam_ctv(), ds=[(khach_an(k), t) for k, t in cac_cuoc(tv.shop, la_khach(tv.shop), tin_don_minh(tv))])
-
-
-@bp.get("/ctv/<int:tv_id>/tin-nhan/<int:khach_id>")
-@cua_ctv("dang")
-def mot_khach(tv, khach_id):
-    tin = lay_tin(tv.shop, khach_id, la_khach(tv.shop), tin_don_minh(tv))
-    if not tin:
-        abort(404)
-    return render_template("mot_khach.html", tv=tv, tin=tin, khach=khach_an(db.get(NguoiDung, khach_id)))
+def lay_tin(shop, khach_id):
+    return db.scalars(select(TinNhan).where(TinNhan.shop_id == shop.id, TinNhan.nguoi_id == khach_id, KHONG_QC).order_by(*MOI_NHAT).limit(SO_TIN)).all()[::-1]

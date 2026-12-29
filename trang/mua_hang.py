@@ -38,23 +38,25 @@ def link_cu(ma_ctv):
 
 @bp.get("/l/<ma_ct>/<ma_ctv>")
 def link_ctv(ma_ct, ma_ctv):
-    """Link giới thiệu có chữ ký. Hết hiệu lực hoặc sản phẩm đã gỡ thì báo và không ghi nhận gì."""
-    sp = request.args.get("sp", "")
-    dung = hmac.compare_digest(request.args.get("k", "").encode(), chu_ky(ma_ct, ma_ctv, sp).encode())
-    tv = db.scalar(select(ThanhVien).join(ChuongTrinh, ChuongTrinh.id == ThanhVien.chuong_trinh_id).where(
-        ThanhVien.ma == ma_ctv, ChuongTrinh.ma == ma_ct, ThanhVien.dong_y_luc.isnot(None))) if dung else None
-    if not tv:
+    """Link giới thiệu có chữ ký (US-06). Hết hiệu lực hoặc sản phẩm đã gỡ thì báo và không tạo đơn.
+    Mã cộng tác viên sai hoặc link bị sửa thì khách vẫn mua được, đơn không qua cộng tác viên."""
+    ct = db.scalar(select(ChuongTrinh).where(ChuongTrinh.ma == ma_ct))
+    if not ct:                                          # không biết link của shop nào
         flash("Link giới thiệu không đúng.", "loi")
         return redirect(url_for("oa.ds"))
-    p = next((x for x in tv.chuong_trinh.dat() if str(x.id) == sp), None)
-    if tv.chuong_trinh.trang_thai != "dang" or (sp and not p):
-        flash("Sản phẩm này đã bị gỡ khỏi link giới thiệu." if tv.chuong_trinh.trang_thai == "dang" else "Link giới thiệu đã hết hiệu lực.", "loi")
+    sp = request.args.get("sp", "")
+    p = next((x for x in ct.dat() if str(x.id) == sp), None)
+    if ct.trang_thai != "dang" or (sp and not p):
+        flash("Sản phẩm này đã bị gỡ khỏi link giới thiệu." if ct.trang_thai == "dang" else "Link giới thiệu đã hết hiệu lực.", "loi")
         return redirect(url_for("oa.ds"))
+    dung = hmac.compare_digest(request.args.get("k", "").encode(), chu_ky(ma_ct, ma_ctv, sp).encode())
+    tv = db.scalar(select(ThanhVien).where(ThanhVien.ma == ma_ctv, ThanhVien.chuong_trinh_id == ct.id, ThanhVien.dong_y_luc.isnot(None))) if dung else None
     gt = dict(list(session.get("gt", {}).items())[-19:])
-    gt.pop(str(tv.shop_id), None)
-    gt[str(tv.shop_id)] = tv.id
+    gt.pop(str(ct.shop_id), None)                       # link sau thay link trước, kể cả khi link sau sai mã
+    if tv:
+        gt[str(ct.shop_id)] = tv.id
     session["gt"], session.permanent = gt, True
-    return redirect(url_for(".san_pham", id_=p.id) if p else url_for("oa.chat", ma=tv.shop.ma))
+    return redirect(url_for(".san_pham", id_=p.id) if p else url_for("oa.chat", ma=ct.shop.ma))
 
 
 @bp.get("/anh/<int:id_>-<int:lan>.jpg")

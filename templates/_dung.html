@@ -59,12 +59,9 @@
 {% macro caidat(bt, chu, phu='') %}{{ ic(bt) }}<span>{{ chu }}{% if phu %}<small>{{ phu }}</small>{% endif %}</span>{{ ic('toi') }}{% endmacro %}
 {# số tiền lớn, chữ đ nhỏ ở góc trên bên phải #}
 {% macro tien_lon(x) %}<p class="tien" data-co-tien><span>{{ x|so }}</span><sup aria-label="đồng">đ</sup></p>{% endmacro %}
-{# ctv: cộng tác viên xem tin của shop, nên tin nằm bên phải và không có nút mở đơn #}
-{% macro tin(ds, oa, xem={}, ctv=false) %}{% set o = namespace(ngay='') %}
+{% macro tin(ds) %}{% set o = namespace(ngay='') %}
 {% for t in ds %}{% if t.luc|ngay != o.ngay %}{% set o.ngay = t.luc|ngay %}<p class="moc">{{ t.luc|gio }}</p>{% endif %}
-{% if t.don %}<article class="tgd{{ ' toi' if ctv }}"><h3>{{ t.tieu_de }}</h3><p>{{ t.noi_dung }}</p>
+{% if t.don %}<article class="tgd"><h3>{{ t.tieu_de }}</h3><p>{{ t.noi_dung }}</p>
 <dl class="dong"><div><dt>Mã đơn</dt><dd>{{ t.don.ma }}</dd></div>{% if t.don.dong %}<div><dt>Sản phẩm</dt><dd>{{ ten_don(t.don) }}</dd></div>{% endif %}<div><dt>Giá trị đơn</dt><dd>{{ t.don.gia_tri|vnd }}</dd></div></dl>
-{% if not ctv %}<a class="nutgd" href="{{ url_for('mua_hang.don', ma=t.don.ma) }}">Xem đơn hàng</a>{% endif %}</article>
-{% elif t.bai %}{% set p = t.bai.san_pham %}<a class="bai" href="{{ url_for('mua_hang.san_pham', id_=p.id) if p and p.dang_ban and not p.bi_go else url_for('mua_hang.trang_shop', ma=oa.ma) }}">
-{% if p and p.co_anh %}<img src="{{ url_for('mua_hang.anh', id_=p.id, lan=p.co_anh) }}" alt="{{ p.ten }}">{% endif %}<div><h3>{{ t.tieu_de }}</h3><p>{{ t.noi_dung }}</p>{% if xem.get(t.bai_id) %}<span class="xem">{{ ic('mat') }}{{ xem[t.bai_id] }} người đã xem</span>{% endif %}</div></a>
+<a class="nutgd" href="{{ url_for('mua_hang.don', ma=t.don.ma) }}">Xem đơn hàng</a></article>
 {% else %}<p class="tin{{ ' toi' if not t.tu_shop }}">{{ t.noi_dung }}<time>{{ t.luc.strftime('%H:%M') }}</time></p>{% endif %}{% endfor %}{% endmacro %}

@@ -8,7 +8,7 @@ from chung import Khach, Kiem, app_tam
 
 import lich_su_chat
 import nap_du_lieu
-from mo_hinh import BaiViet, DonHang, HoanTien, NguoiDung, QuanTam, Shop, TinNhan, phien as db
+from mo_hinh import BaiViet, DonHang, HoanTien, NguoiDung, Shop, TinNhan, phien as db
 from nghiep_vu import vnd
 from sqlalchemy import delete, func, select
 
@@ -40,13 +40,8 @@ def chup():
 
 
 tat_ca = db.scalars(select(TinNhan).order_by(TinNhan.luc, TinNhan.id)).all()
-qt = {(q.shop_id, q.nguoi_id): q.luc for q in db.scalars(select(QuanTam))}
-bai = [t for t in tat_ca if t.bai_id]
-k(len(qt) == 35 + 12 and len({t.bai_id for t in bai}) == 9, f"quan tâm {len(qt)}")
-for t in bai:
-    k(qt[t.shop_id, t.nguoi_id] <= t.luc <= NAY and t.bai.shop_id == t.shop_id and t.bai.san_pham.shop_id == t.shop_id, "tin truyền thông gửi sai người")
-    k(t.da_doc or not any(x.luc > t.luc and x.nguoi_id == t.nguoi_id and x.shop_id == t.shop_id for x in tat_ca), "chưa đọc bài mà đã nhắn sau đó")
-tin = [t for t in tat_ca if not t.bai_id]
+tin = tat_ca
+k(not any(t.bai_id for t in tin) and not db.scalar(select(func.count(BaiViet.id))), "còn tạo tin quảng cáo")
 don = {d.ma: d for d in db.scalars(select(DonHang))}
 theo, hoan = collections.defaultdict(list), collections.defaultdict(list)
 for t in tin:
@@ -81,19 +76,18 @@ print(f"  {len(tin)} tin, {len(truoc)} cuộc trò chuyện, {sum(not d.da_giao 
 goc = chup()
 for d in don.values():
     d.nguoi_mua_id, d.da_giao = None, True
-for b in (TinNhan, QuanTam, BaiViet):
-    db.execute(delete(b))
+db.execute(delete(TinNhan))
 db.flush()
 la = db.scalar(select(NguoiDung.id).where(NguoiDung.ten_dang_nhap == "khach01"))
 s = db.scalar(select(Shop.id).where(Shop.ma == "my-pham-lan-anh"))
 db.add(TinNhan(shop_id=s, nguoi_id=la, tu_shop=False, noi_dung="Tin có sẵn", luc=NAY))
 db.commit()
-k(lich_su_chat.tao() == (183, len(tin)) and lich_su_chat.tao_bai() == len(bai), "nâng cấp")
+k(lich_su_chat.tao() == (183, len(tin)), "nâng cấp")
 db.commit()
 moi = chup()
 bo_id = lambda ds: sorted((*x[:6], x[6]) if x[3] else (*x[:3], 0, *x[4:]) for x in ds if x[5] != "Tin có sẵn")
 k(bo_id(moi) == bo_id(goc) and moi[-1][5] == "Tin có sẵn", "nâng cấp cho kết quả giống nạp mới, tin cũ ở cuối")
-k(lich_su_chat.tao() == (0, 0) and lich_su_chat.tao_bai() == 0 and chup() == moi, "chạy lại không trùng")
+k(lich_su_chat.tao() == (0, 0) and chup() == moi, "chạy lại không trùng")
 x = db.scalar(select(NguoiDung).where(NguoiDung.ten_dang_nhap == "khach05"))
 x.tao_luc = datetime(2026, 12, 1)
 k(x.id not in [n.id for _, n in lich_su_chat.cac_khach()], "không dùng tài khoản người khác đã đăng ký")
@@ -118,5 +112,19 @@ for i in range(1, 21):
 for i in range(1, 13):
     c = Khach(app)
     c.dang_nhap(f"ctv{i:02d}", f"ctv{i:02d}")
-    k(c.chu.count('href="/oa/') == 1 and 'class="moi"' in c.chu, f"ctv{i:02d} có tin OA")
+    k('href="/oa/' not in c.chu and "Chưa có tin nhắn" in c.chu, f"ctv{i:02d} chưa nhắn shop nào")
+# cơ sở dữ liệu nạp từ bản cũ còn tin quảng cáo: không hiện, không tính là chưa đọc
+n = db.scalar(select(NguoiDung.id).where(NguoiDung.ten_dang_nhap == "ctv03"))
+b = BaiViet(shop_id=s, tieu_de="Tin quảng cáo cũ", noi_dung="Nội dung", luc=NAY)
+db.add(b)
+db.flush()
+db.add_all(TinNhan(shop_id=s, nguoi_id=i, tu_shop=True, bai_id=b.id, tieu_de="Tin quảng cáo cũ", noi_dung="Nội dung", luc=datetime(2027, 1, 1)) for i in (n, la))
+db.commit()
+db.remove()
+for ten in ("ctv03", "khach01"):
+    c = Khach(app)
+    c.dang_nhap(ten, ten)
+    truoc_ = c.chu
+    k("quảng cáo" not in truoc_ and "quảng cáo" not in c.get("/oa/my-pham-lan-anh").chu and "người đã xem" not in c.chu, ten + " còn thấy tin quảng cáo")
+    k(ten != "ctv03" or 'class="dem"' not in truoc_.split("Cộng tác")[0], "tin quảng cáo còn tính là chưa đọc")
 k.xong()

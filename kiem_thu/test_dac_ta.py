@@ -129,7 +129,17 @@ k("US-04.2.4", db.scalar(select(func.count(func.distinct(ThanhVien.ma)))) == db.
 k("US-04.3.3", "không còn nhận" in moi.get("/ct/TRANGTRI").chu and "không còn nhận" in moi.post("/ct/TRANGTRI", "/ct/TRANGTRI", dieu_khoan="1", du_lieu="1").bao(), "chương trình đã ngừng")
 db.remove()
 for sai in (U.replace(MM, "HAAN01"), U.replace("SACHHAAN", "PRG01"), U[:-1] + ("0" if U[-1] != "0" else "1"), U.split("?")[0]):
-    k("US-04.2.5", "không đúng" in kh.get(sai).bao(), "sửa tham số link " + sai)
+    kh.get(U)                                           # link đúng mở trước, link sai mở sau phải xóa ghi nhận cũ
+    kh.get(sai)
+    with kh.c.session_transaction() as s_:
+        k("US-04.2.5", kh.url.startswith("/oa/") and not kh.bao() and (str(S) not in s_.get("gt", {}) or "PRG01" in sai), "sửa tham số link " + sai)
+        k("US-06.3.2", TM not in s_.get("gt", {}).values() or "PRG01" in sai, "không ghi nhận cho ai " + sai)
+    if "PRG01" not in sai:
+        m0 = mua(kh, "Từ điển Anh Việt")
+        k("US-06.3.2", don(m0).thanh_toan == "xong" and don(m0).thanh_vien_id is None, "link sai mã vẫn mua được, đơn không qua CTV")
+        db.remove()
+k("US-06.3.1", "không đúng" in kh.get(U.replace("SACHHAAN", "KHONGCO")).bao() and not kh.url.startswith(("/oa/", "/sp/")), "không có chương trình này")
+k("US-06.3.1", "đã bị gỡ" in kh.get(U.split("?")[0] + "?sp=999999&k=x").bao(), "sản phẩm không có trong chương trình")
 k("US-04.2.5", "Từ điển" in kh.get(link(app, MM, sp("Từ điển Anh Việt"))).chu and kh.url == f"/sp/{SP['Từ điển Anh Việt']}", "link sản phẩm")
 kh.get(U)
 kh.get("/s/nha-sach-ha-an")
@@ -161,7 +171,7 @@ m3 = mua(kh, "Từ điển Anh Việt")
 k("US-06.3.2", don(m3).thanh_toan == "xong" and don(m3).thanh_vien_id is None and "HAAN05" in don(m3).ghi_chu_nguon, "đơn không qua CTV")
 db.remove()
 ten = [n.ten for n in db.scalars(select(NguoiDung).where(NguoiDung.ten_dang_nhap.like("khach%")))]
-for u in ("", "/link", "/chi-tra", "/chinh-sach", "/tin-nhan", f"/tin-nhan/{lay(NguoiDung, NguoiDung.ten_dang_nhap == 'khach20').id}"):
+for u in ("", "/link", "/chi-tra", "/chinh-sach"):
     moi.get(f"/ctv/{TM}{u}")
     k("US-06.4.1", moi.ma == 200 and not any(t in moi.chu for t in ten) and "khach20" not in moi.chu, "lộ người mua ở " + u)
 db.remove()

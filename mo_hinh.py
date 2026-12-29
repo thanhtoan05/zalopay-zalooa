@@ -294,7 +294,7 @@ class QuanTam(Base):
 
 
 class BaiViet(Base):
-    """Tin truyền thông mẫu trong khung chat. Web không còn chỗ soạn tin mới."""
+    """Tin quảng cáo của bản cũ. Web không tạo và không hiện nữa; giữ bảng để đọc được dữ liệu đã nạp trước đây."""
     __tablename__ = "bai_viet"
     id: Mapped[int] = mapped_column(primary_key=True)
     shop_id: Mapped[int] = khoa_ngoai("shop.id")
@@ -306,7 +306,7 @@ class BaiViet(Base):
 
 
 class TinNhan(Base):
-    """Tin trong khung chat giữa một khách và một shop. Có don_id là tin giao dịch, có bai_id là tin truyền thông."""
+    """Tin trong khung chat giữa một khách và một shop. Có don_id là tin giao dịch, có bai_id là tin quảng cáo của bản cũ, không hiện nữa."""
     __tablename__ = "tin_nhan"
     id: Mapped[int] = mapped_column(primary_key=True)
     shop_id: Mapped[int] = khoa_ngoai("shop.id")

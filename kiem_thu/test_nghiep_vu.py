@@ -91,7 +91,9 @@ k("đã được mời" in chu.post(G + "/ctv/moi", G + "/ctv", ct=str(CT), ten=
 T = db.scalar(select(ThanhVien))
 TV, MA = T.id, T.ma
 db.remove()
-k("Link giới thiệu không đúng" in khach.get(link(app, MA)).chu, "mã chưa có hiệu lực khi chưa đồng ý")
+khach.get(link(app, MA))
+with khach.c.session_transaction() as s_:
+    k(khach.url == "/oa/tiem-banh-dau" and not s_.get("gt"), "chưa đồng ý thì link mở được shop nhưng không ghi nhận mã")
 chu.post(f"{G}/ctv/{TV}", f"{G}/ctv/{TV}", viec="bieu", bieu=str(LT))
 KY = ky_cua(gio_vn())
 k(ChinhSach(db.get(ChuongTrinh, CT)).bieu(TV, KY).id == LT, "chưa tham gia thì mức riêng áp dụng ngay")

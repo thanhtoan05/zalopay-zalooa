@@ -8,10 +8,10 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from random import Random
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 
-from mo_hinh import BaiViet, DonHang, NguoiDung, QuanTam, SanPham, Shop, ThanhVien, TinNhan, phien as db
-from nghiep_vu import TIN_DA_GIAO, TIN_DA_TRA, gui_bai, tin_hoan
+from mo_hinh import DonHang, NguoiDung, Shop, TinNhan, phien as db
+from nghiep_vu import TIN_DA_GIAO, TIN_DA_TRA, tin_hoan
 from trang.tai_khoan import bam
 
 TAO_LUC = datetime(2026, 9, 1)                          # dấu nhận ra tài khoản mẫu
@@ -39,20 +39,6 @@ HOAN_DU = [("Đơn {ma} mình muốn trả lại, shop hoàn tiền giúp mình 
            ("Mình đổi ý rồi, cho mình trả lại đơn {ma} nhé shop.", "Dạ shop nhận lại hàng và hoàn đủ tiền cho bạn ạ.")]
 HOAN_PHAN = [("Mình trả lại một phần đơn {ma} được không shop?", "Dạ được ạ, shop hoàn lại phần đó cho bạn."),
              ("Đơn {ma} có một món bị lỗi, shop hoàn phần đó giúp mình nhé.", "Dạ shop xin lỗi bạn, shop hoàn lại phần đó ạ.")]
-
-BAI = {   # tin truyền thông mẫu: thời điểm, sản phẩm lấy ảnh bìa, tiêu đề, nội dung
-    "my-pham-lan-anh": [
-        ("2026-09-10T10:00", "Kem chống nắng SPF 50", "Ra đường nhớ bôi chống nắng nhé", "Tuýp 50 ml, dùng cho mặt. Bôi trước khi ra ngoài và bôi lại khi ở ngoài trời lâu."),
-        ("2026-10-15T10:00", "Son dưỡng có màu", "Son dưỡng màu hồng đất", "Thỏi 3,5 g, vừa dưỡng vừa có màu, hợp dùng hằng ngày."),
-        ("2026-11-27T10:00", "Bộ dưỡng ẩm da mặt", "Trời hanh rồi, da bạn có khô không?", "Bộ dưỡng ẩm gồm sữa rửa mặt, nước cân bằng và kem dưỡng. Chưa biết chọn gì thì nhắn shop nhé.")],
-    "thoi-trang-mint": [
-        ("2026-09-12T19:30", "Túi vải đeo vai", "Túi vải đi học, đi làm", "Vải canvas dày, có khóa kéo."),
-        ("2026-10-16T19:30", "Chân váy xếp ly", "Chân váy xếp ly dài 75 cm", "Cạp chun, dễ phối với áo sơ mi hoặc áo len."),
-        ("2026-11-28T19:30", "Áo khoác dạ nữ", "Áo khoác dạ cho mùa lạnh", "Dáng dài, có lót, đủ size S, M, L. Hàng có sẵn.")],
-    "gia-dung-nhat-minh": [
-        ("2026-09-08T09:00", "Đèn bàn chống cận", "Đèn bàn cho năm học mới", "Ba mức sáng, cổ đèn xoay được. Bảo hành 12 tháng."),
-        ("2026-10-20T09:00", "Nồi chiên không dầu 6 lít", "Nồi chiên 6 lít cho cả nhà", "Công suất 1.500 W, lòng nồi tháo rời để rửa. Bảo hành 12 tháng."),
-        ("2026-11-26T09:00", "Ấm siêu tốc 1,7 lít", "Có nước nóng pha trà ngày lạnh", "Ấm 1,7 lít, thân inox, tự ngắt khi sôi.")]}
 
 
 def ten_khach():
@@ -132,25 +118,3 @@ def tao():
     db.add_all(sorted(tin, key=lambda x: x.luc))
     db.flush()
     return len(ds), len(tin)
-
-
-def tao_bai():
-    """Khách mẫu quan tâm shop từ lần mua đầu, cộng tác viên mẫu từ 01/09; rồi gửi các tin truyền thông mẫu. Trả về số tin."""
-    so = 0
-    for shop in db.scalars(select(Shop).where(Shop.ma.in_(BAI), Shop.tao_luc == TAO_LUC).order_by(Shop.id)).all():
-        if db.scalar(select(BaiViet.id).where(BaiViet.shop_id == shop.id).limit(1)):
-            continue
-        dau = dict(db.execute(select(TinNhan.nguoi_id, func.min(TinNhan.luc)).join(NguoiDung, NguoiDung.id == TinNhan.nguoi_id).where(
-            TinNhan.shop_id == shop.id, NguoiDung.tao_luc == TAO_LUC, NguoiDung.ten_dang_nhap.in_(ten_khach())).group_by(TinNhan.nguoi_id)).all())
-        dau |= {n: TAO_LUC for n in db.scalars(select(ThanhVien.nguoi_id).join(NguoiDung).where(ThanhVien.shop_id == shop.id, NguoiDung.tao_luc == TAO_LUC))}
-        co = set(db.scalars(select(QuanTam.nguoi_id).where(QuanTam.shop_id == shop.id)))
-        db.add_all(QuanTam(shop_id=shop.id, nguoi_id=n, luc=luc) for n, luc in sorted(dau.items()) if n not in co)
-        cuoi = dict(db.execute(select(TinNhan.nguoi_id, func.max(TinNhan.luc)).where(TinNhan.shop_id == shop.id).group_by(TinNhan.nguoi_id)).all())
-        sp = {p.ten: p.id for p in db.scalars(select(SanPham).where(SanPham.shop_id == shop.id))}
-        for i, (luc, ten_sp, tieu_de, noi_dung) in enumerate(BAI[shop.ma]):
-            tin = gui_bai(shop, BaiViet(shop_id=shop.id, san_pham_id=sp.get(ten_sp), tieu_de=tieu_de, noi_dung=noi_dung, luc=datetime.fromisoformat(luc)))
-            for x in tin:                               # bài mới nhất còn chưa đọc, trừ người đã nhắn hoặc mua sau đó
-                x.da_doc = i < len(BAI[shop.ma]) - 1 or cuoi.get(x.nguoi_id, TAO_LUC) > x.luc
-            so += len(tin)
-    db.flush()
-    return so

@@ -74,16 +74,6 @@ def nhan_don(don, tieu_de, noi_dung, luc=None):
                        noi_dung=noi_dung, luc=luc or don.shop.bay_gio()))
 
 
-def gui_bai(shop, bai):
-    """Gửi bài cho mọi người đang quan tâm, trả về các tin đã tạo."""
-    db.add(bai)
-    db.flush()
-    nguoi = db.scalars(select(QuanTam.nguoi_id).where(QuanTam.shop_id == shop.id, QuanTam.luc <= bai.luc)).all()
-    tin = [TinNhan(shop_id=shop.id, nguoi_id=n, tu_shop=True, bai_id=bai.id, tieu_de=bai.tieu_de, noi_dung=bai.noi_dung, luc=bai.luc) for n in nguoi]
-    db.add_all(tin)
-    return tin
-
-
 def ghi(shop, nguoi, viec, cu="", moi=""):
     db.add(NhatKy(shop_id=shop.id, nguoi=nguoi.ten_dang_nhap if nguoi else "hệ thống", viec=viec, cu=cu, moi=moi, luc=shop.bay_gio()))
 

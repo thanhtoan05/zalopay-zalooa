@@ -9,13 +9,13 @@
 - Tổng quan cảnh báo khi tỷ lệ cấn trừ vượt 8%.
 - Một shop có nhiều chương trình, mỗi chương trình có sản phẩm, biểu, thời gian giữ, ngày chi, ngưỡng cảnh báo và thuế riêng.
 
-Chủ shop không còn trả lời tin nhắn nên khung chat của khách bỏ ô nhập chữ. Tin cũ vẫn còn. Nút Quan tâm cũng đã bỏ vì shop không còn gửi tin truyền thông. Cộng tác viên chỉ xem được tin về đơn từ link của mình, tên khách được thay bằng "Khách" và một số.
+Chủ shop không còn trả lời tin nhắn nên khung chat của khách bỏ ô nhập chữ. Tin cũ vẫn còn. Nút Quan tâm và tin quảng cáo của shop cũng đã bỏ. Cộng tác viên không xem tin nhắn giữa shop và khách, chỉ theo dõi đơn trong mục Hoa hồng.
 
 ## Phần cộng tác viên, người mua, tuân thủ
 
 - Cộng tác viên tham gia bằng lời mời hoặc mã, xác thực danh tính (mô phỏng), đồng ý riêng hai nội dung, nhận link có chữ ký và QR tải được.
 - Cộng tác viên rút lại được đồng ý chia sẻ dữ liệu; khi đó họ rời chương trình, hoa hồng đã có vẫn được chi.
-- Người mua mở link chỉ thấy hàng đã duyệt của chương trình. Link sai, hàng bị gỡ hoặc chương trình bị khóa thì không tạo được đơn.
+- Người mua mở link chỉ thấy hàng đã duyệt của chương trình. Hàng bị gỡ hoặc chương trình đã dừng thì không tạo được đơn. Mã cộng tác viên sai hoặc link bị sửa thì vẫn mua được, đơn không tính hoa hồng cho ai.
 - Bộ phận tuân thủ duyệt, từ chối, yêu cầu bổ sung, gỡ sản phẩm, khóa chương trình, xem khiếu nại, xuất CSV.
 
 ## Mã nguồn

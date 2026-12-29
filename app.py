@@ -124,7 +124,7 @@ def tao_app(url=None):
             return db.scalar(select(func.count(ThongBao.id)).where(ThongBao.nguoi_id == g.nguoi.id, ThongBao.da_doc.is_(False))) if g.nguoi else 0
 
         def tin_moi():
-            return db.scalar(select(func.count(TinNhan.id)).where(TinNhan.nguoi_id == g.nguoi.id, TinNhan.tu_shop.is_(True), TinNhan.da_doc.is_(False)))
+            return db.scalar(select(func.count(TinNhan.id)).where(TinNhan.nguoi_id == g.nguoi.id, TinNhan.bai_id.is_(None), TinNhan.tu_shop.is_(True), TinNhan.da_doc.is_(False)))
         return {"csrf": csrf, "khung_tk": "tuan_thu/khung.html" if la_tuan_thu() else "shop/khung.html" if chu_shop else "dt.html", "la_tuan_thu": la_tuan_thu, "shop_cua_toi": shop_cua_toi, "tin_moi": tin_moi, "chua_doc": chua_doc, "nguoi": g.get("nguoi"), "shop": g.get("shop"), "mo_ta_bieu": nghiep_vu.mo_ta_bieu}
 
     def luc_ngan(t, nay):

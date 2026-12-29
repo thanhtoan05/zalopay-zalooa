@@ -170,20 +170,15 @@ H.post(GH + "/hoa-hong", GH + "/hoa-hong", ct=str(CT), viec="tao", cach="don", t
 k(lay(BieuHoaHong, BieuHoaHong.shop_id == SH).ten == "30.000đ mỗi đơn", "tên tự đặt")
 db.remove()
 
-# ===== Cộng tác viên chỉ thấy tin về đơn của mình (Bảng 3.7) =====
+# ===== Cộng tác viên chỉ thấy đơn của mình (Bảng 3.7) =====
 for ma in ("CTV01", "CTV03", "CTV05", "CTV09"):
     t = lay(ThanhVien, ThanhVien.ma == ma)
     minh = set(db.scalars(select(DonHang.ma).where(DonHang.thanh_vien_id == t.id)))
-    tu_go = {x for x in db.scalars(select(TinNhan.noi_dung).where(TinNhan.shop_id == t.shop_id, TinNhan.don_id.is_(None), TinNhan.tu_shop.is_(False))) if len(x) > 15}
-    id_ = t.id
+    ky_, id_ = {d.ky for d in db.scalars(select(DonHang).where(DonHang.thanh_vien_id == t.id)) if d.ky}, t.id
     db.remove()
     c = vao(ma.lower())
-    thay, chu_ = set(), ""
-    for x in set(re.findall(rf"/ctv/{id_}/tin-nhan/\d+", c.get(f"/ctv/{id_}/tin-nhan").chu)):
-        chu_ += c.get(x).chu
-    thay = set(re.findall(r"OD\d{4}", chu_))
+    thay = set(re.findall(r"OD\d{4}", "".join(c.get(f"/ctv/{id_}?ky={x}").chu for x in ky_)))
     k(thay and thay <= minh, f"{ma} thấy đơn của người khác {thay - minh}")
-    k(not any(x in chu_ for x in tu_go), f"{ma} thấy tin khách tự gõ")
 
 # ===== Rút đồng ý chia sẻ dữ liệu =====
 t = lay(ThanhVien, ThanhVien.ma == "HAAN01")

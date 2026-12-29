@@ -185,7 +185,7 @@ Kiểm thử nằm trong `kiem_thu/test_bo_sung.py`.
 | Mục báo cáo | Nội dung | Màn hình |
 |---|---|---|
 | 1.4.5 | Hoa hồng là số tiền cố định mỗi đơn, bên cạnh cách tính phần trăm | Hoa hồng, Tạo chương trình |
-| Bảng 3.7 | CTV chỉ xem tin về đơn từ link của mình, tên khách được ẩn | Cộng tác, Tin nhắn |
+| Bảng 3.7 | CTV chỉ xem mã đơn, giá trị đơn từ link của mình, không có thông tin người mua | Hoa hồng (CTV) |
 | 3.1.3 | Thông báo dữ liệu nào được giữ sau khi CTV rời chương trình | Tham gia, Chính sách (CTV) |
 | 3.2.3 | CTV rút lại đồng ý chia sẻ dữ liệu | Chính sách (CTV) |
 | Bảng 3.3 | Cảnh báo khi tỷ lệ cấn trừ vượt 8% | Tổng quan |

@@ -100,8 +100,8 @@ Các quy tắc nên nắm khi bị hỏi:
 
 - Bộ dữ liệu gốc không có người mua. Web gán mỗi đơn cho một khách mô phỏng; tin thanh toán và hoàn tiền lấy đúng mã đơn, số tiền, thời điểm của đơn. Ngày giao và lời hỏi đáp là phần nhóm tạo thêm.
 - Khung chat làm theo [tài liệu Zalo](https://developers.zalo.me/docs): Mini App mở từ menu trong khung chat OA; tin giao dịch gồm tiêu đề, nội dung, bảng thông tin và nút bấm. Chủ shop không nhắn tin từ web này; khách nhận tin giao dịch tự động.
-- Danh sách Tin nhắn chỉ có shop mà khách đã mua, đã xin làm cộng tác viên, hoặc từng nhận tin. Khách tìm shop khác theo tên, hoặc mở link, mã QR của shop. Shop không mời làm cộng tác viên người chưa từng liên hệ; khi đó gửi mã chương trình để họ tự tham gia.
-- Cộng tác viên đang làm cho shop chỉ xem được tin về đơn từ link của mình, tên khách được ẩn; không trả lời và không mở được đơn. Người đã ngừng thì không xem được nữa. Cuộc trò chuyện riêng của shop với cộng tác viên khác không hiện ở đây.
+- Danh sách Tin nhắn chỉ có shop mà khách đã mua hoặc đã xin làm cộng tác viên. Khách tìm shop khác theo tên, hoặc mở link, mã QR của shop. Shop không mời làm cộng tác viên người chưa từng liên hệ; khi đó gửi mã chương trình để họ tự tham gia.
+- Cộng tác viên không xem tin nhắn giữa shop và khách. Đơn từ link của mình nằm trong mục Hoa hồng, không có tên khách.
 - Dấu tích cam chỉ có ở các shop mẫu, coi như đã xác thực. Shop tự mở trên web không có dấu tích, vì Zalo chỉ cấp sau khi duyệt giấy phép kinh doanh.
 - Shop hoàn tiền ở trang đơn: nhập số tiền trên bàn phím số, xem thay đổi hoa hồng rồi mới xác nhận. Ghi chú được gửi cho khách trong khung chat.
 - Tài khoản shop chỉ quản lý shop, không nhắn tin, mua hàng hay làm cộng tác viên ở shop khác. Tài khoản khách đã hoạt động thì không mở shop; cần đăng ký tài khoản riêng.

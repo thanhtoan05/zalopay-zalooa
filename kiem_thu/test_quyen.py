@@ -98,9 +98,9 @@ for u in ("/", "/oa/" + gia_tri["ma"], "/s/" + gia_tri["ma"], f"/sp/{gia_tri['id
     x = Khach(app).get(u)
     k("/dang-nhap" in x.url and "Bộ dưỡng ẩm" not in x.chu, f"chưa đăng nhập {u} -> {x.url}")
 # mỗi người chỉ thấy cuộc trò chuyện của mình
-for t in ("mint", "ctv03", "khach01"):                 # khach01 đã mua ở ba shop, ctv03 chỉ quan tâm một shop
+for t in ("mint", "ctv03", "khach01"):                 # khach01 đã mua ở ba shop, ctv03 chưa nhắn shop nào
     n = ai[t].get("/").chu.count('href="/oa/')
-    k(n == {"mint": 0, "ctv03": 1, "khach01": 3}[t], f"{t} thấy {n} cuộc trò chuyện")
+    k(n == {"mint": 0, "ctv03": 0, "khach01": 3}[t], f"{t} thấy {n} cuộc trò chuyện")
 k("thoi-trang-mint" in kh.get("/?tim=thoi trang").chu and "gia-dung" not in kh.chu, "tìm shop không dấu")
 for u in ("/oa/", "/s/"):                               # tài khoản shop không vào được phía khách của shop nào
     for t in ("mint", "lananh"):
@@ -109,25 +109,13 @@ for u in (f"/sp/{gia_tri['id_']}/mua", f"/s/{gia_tri['ma']}/xin-lam-ctv"):
     ai["mint"].post(u, noi_dung="mua hàng", so_luong="1")
     k("Tài khoản shop không" in ai["mint"].bao(), "shop gửi " + u)
 k(not db.scalar(select(TinNhan.id).join(NguoiDung, NguoiDung.id == TinNhan.nguoi_id).where(NguoiDung.ten_dang_nhap == "mint")), "shop vẫn nhắn được")
-# cộng tác viên đang làm xem được tin của shop với khách, không trả lời được, không vào được đơn
-c, U = ai["ctv03"], f"/ctv/{gia_tri['tv_id']}/tin-nhan"
-k(f"Khách {gia_tri['khach_id']}" in c.get(U).chu and "Khách của Shop mỹ phẩm" in c.get("/").chu, "ctv thấy khách của shop")
-ten_khach = [n.ten for n in db.scalars(select(NguoiDung).where(NguoiDung.ten_dang_nhap.like("khach%")))]
-k(not any(t in c.get(U).chu for t in ten_khach), "ctv thấy tên người mua")
-c.get(f"{U}/{gia_tri['khach_id']}")
-k("Thanh toán thành công" in c.chu and "Chỉ xem" not in c.chu and "/shop/" not in c.chu and "<form" not in c.chu and not any(t in c.chu for t in ten_khach) and not re.search("[Gg]iá vốn", c.chu), "ctv đọc tin của khách")
-k(c.post(f"{U}/{gia_tri['khach_id']}", "/", noi_dung="a").ma == 405, "ctv không trả lời được")
-bon = {t.ma: (t.id, t.nguoi_id) for t in db.scalars(select(ThanhVien))}
-db.add(TinNhan(shop_id=db.scalar(select(Shop.id).where(Shop.ma == gia_tri["ma"])), nguoi_id=bon["CTV01"][1], tu_shop=False, noi_dung="Chuyện riêng CTV01", luc=nap_du_lieu.NGAY_DEMO))
-db.commit()
-db.remove()
-k("Chuyện riêng" not in c.get(U).chu and c.get(f"{U}/{bon['CTV01'][1]}").ma == 404, "không thấy tin riêng của cộng tác viên khác")
-k(c.get(f"/ctv/{bon['CTV04'][0]}/tin-nhan").ma == 404, "không xem được khách của shop khác")
-for ten, id_ in [(t.nguoi.ten_dang_nhap, t.id) for t in db.scalars(select(ThanhVien).where(ThanhVien.trang_thai == "ngung"))]:
+# cộng tác viên không có trang xem tin giữa shop và khách (đặc tả không yêu cầu)
+for ten, id_ in [(t.nguoi.ten_dang_nhap, t.id) for t in db.scalars(select(ThanhVien))]:
     db.remove()
     x = Khach(app)
     x.dang_nhap(ten, ten)
-    k(x.get(f"/ctv/{id_}/tin-nhan").ma == 404 and "Khách của" not in x.get("/").chu, "đã ngừng thì không xem được: " + ten)
+    k(x.get(f"/ctv/{id_}/tin-nhan").ma == 404 and x.get(f"/ctv/{id_}/tin-nhan/{gia_tri['khach_id']}").ma == 404, "trang tin khách đã bỏ còn mở được: " + ten)
+    k(x.get("/").ma == 200 and "Khách của" not in x.chu and "/tin-nhan" not in x.chu, "còn lối vào tin khách: " + ten)
 db.remove()
 for t, x in ai.items():
     k(x.get("/khong-co-trang-nay").ma == 404 and "Không tìm thấy trang" in x.chu, f"{t} gõ sai địa chỉ {x.ma}")
