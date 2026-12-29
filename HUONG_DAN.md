@@ -94,13 +94,13 @@ Lệnh này giữ nguyên dữ liệu đang có, chạy lại không bị trùng
 | `static/phong/` | Font Be Vietnam Pro (màn số tiền) và Inter (các số khác), giấy phép OFL |
 | `bieu_tuong.py` | Biểu tượng Lucide (giấy phép ISC) |
 | `app.py` | Khởi tạo và bảo mật |
-| `kiem_thu/` | Kiểm thử, ví dụ `python -X utf8 kiem_thu/test_tinh_toan.py` |
+| `kiem_thu/` | Kiểm thử. Cài thêm `pip install -r kiem_thu/requirements.txt`, rồi chạy, ví dụ `python -X utf8 kiem_thu/test_tinh_toan.py` |
 
 Các quy tắc nên nắm khi bị hỏi:
 
 - Bộ dữ liệu gốc không có người mua. Web gán mỗi đơn cho một khách mô phỏng; tin thanh toán và hoàn tiền lấy đúng mã đơn, số tiền, thời điểm của đơn. Ngày giao và lời hỏi đáp là phần nhóm tạo thêm.
 - Khung chat làm theo [tài liệu Zalo](https://developers.zalo.me/docs): Mini App mở từ menu trong khung chat OA; tin giao dịch gồm tiêu đề, nội dung, bảng thông tin và nút bấm. Chủ shop không nhắn tin từ web này; khách nhận tin giao dịch tự động.
-- Danh sách Tin nhắn chỉ có shop mà khách đã nhắn, đã mua, hoặc đã quan tâm và được shop gửi tin. Khách tìm shop khác theo tên, hoặc mở link, mã QR của shop. Shop không mời làm cộng tác viên người chưa từng nhắn, mua hay quan tâm.
+- Danh sách Tin nhắn chỉ có shop mà khách đã mua, đã xin làm cộng tác viên, hoặc từng nhận tin. Khách tìm shop khác theo tên, hoặc mở link, mã QR của shop. Shop không mời làm cộng tác viên người chưa từng liên hệ; khi đó gửi mã chương trình để họ tự tham gia.
 - Cộng tác viên đang làm cho shop chỉ xem được tin về đơn từ link của mình, tên khách được ẩn; không trả lời và không mở được đơn. Người đã ngừng thì không xem được nữa. Cuộc trò chuyện riêng của shop với cộng tác viên khác không hiện ở đây.
 - Dấu tích cam chỉ có ở các shop mẫu, coi như đã xác thực. Shop tự mở trên web không có dấu tích, vì Zalo chỉ cấp sau khi duyệt giấy phép kinh doanh.
 - Shop hoàn tiền ở trang đơn: nhập số tiền trên bàn phím số, xem thay đổi hoa hồng rồi mới xác nhận. Ghi chú được gửi cho khách trong khung chat.

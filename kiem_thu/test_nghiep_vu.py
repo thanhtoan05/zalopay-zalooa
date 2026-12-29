@@ -7,7 +7,7 @@ from datetime import timedelta
 from chung import CHINH_SACH, Khach, Kiem, app_tam, link
 
 from kiem_duyet import quyet_dinh
-from mo_hinh import ApDung, BieuHoaHong, ChiTra, ChuongTrinh, DonHang, HoanTien, NguoiDung, SanPham, Shop, ThamSo, ThanhVien, ThongBao, gio_vn, phien as db
+from mo_hinh import ApDung, BieuHoaHong, ChiTra, ChuongTrinh, DonHang, HoanTien, NguoiDung, QuanTam, SanPham, Shop, ThamSo, ThanhVien, ThongBao, gio_vn, phien as db
 from nghiep_vu import ChinhSach, ky_cua, ky_sau, quyet_toan, tinh_shop
 from PIL import Image
 from sqlalchemy import func, select, update
@@ -82,7 +82,10 @@ k(db.scalar(select(func.count(ThongBao.id)).join(NguoiDung, NguoiDung.id == Thon
 db.remove()
 k("Chưa có tin nhắn" in ctv.get("/").chu and "Bánh Đậu" not in ctv.chu, "chưa nhắn thì không hiện shop")
 k("Tiệm Bánh Đậu" in ctv.get("/?tim=banh dau").chu, "tìm shop")
-ctv.post("/oa/tiem-banh-dau/quan-tam", "/oa/tiem-banh-dau")
+db.add(QuanTam(shop_id=db.scalar(select(Shop.id).where(Shop.ma == "tiem-banh-dau")), luc=gio_vn(),       # người đã quan tâm từ bản cũ vẫn mời được
+               nguoi_id=db.scalar(select(NguoiDung.id).where(NguoiDung.ten_dang_nhap == "ban_hang"))))
+db.commit()
+db.remove()
 chu.post(G + "/ctv/moi", G + "/ctv", ct=str(CT), ten="ban_hang")
 k("đã được mời" in chu.post(G + "/ctv/moi", G + "/ctv", ct=str(CT), ten="ban_hang").bao(), "mời hai lần " + chu.bao())
 T = db.scalar(select(ThanhVien))
@@ -208,9 +211,9 @@ k("tài khoản khác" in khach.get("/mo-shop").bao() and "Mở shop" not in kha
 k(Khach(app).post("/dang-ky", "/dang-ky", ten="shop_moi_dk", ten_hien_thi="Shop Mới", mat_khau="matkhau123", nhap_lai="matkhau123", loai="shop").url == "/mo-shop", "đăng ký mở shop")
 khach2.post(C.replace("/oa", "/s") + "/xin-lam-ctv", C)
 k("Tiệm Bánh Đậu" in khach2.get("/").chu and "Làm CTV" in khach2.chu, "bấm Làm CTV thì có trong danh sách")
-k("Đang quan tâm" in khach.post(C + "/quan-tam", C).chu and "Đang quan tâm" not in khach.post(C + "/quan-tam", C).chu, "quan tâm và bỏ quan tâm")
-la_mat = Khach(app).dang_ky("nguoi_la_1", "Người Lạ").post(C + "/quan-tam", C)
-k("Tiệm Bánh Đậu" not in la_mat.get("/").chu, "mới quan tâm, chưa có tin")
+k("quan tâm" not in khach.get(C).chu.lower() and khach.post(C + "/quan-tam", C).ma == 404, "không còn nút Quan tâm")
+la_mat = Khach(app).dang_ky("nguoi_la_1", "Người Lạ").get(C)
+k("Tiệm Bánh Đậu" not in la_mat.get("/").chu, "mới mở khung chat, chưa có tin")
 
 # --- tự mua, link đã ngừng
 ctv.get(LINK)

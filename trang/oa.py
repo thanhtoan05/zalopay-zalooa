@@ -1,7 +1,7 @@
-"""Khung chat với Official Account: danh sách trò chuyện, tin giao dịch, nút Quan tâm.
+"""Khung chat với Official Account: danh sách trò chuyện, tin giao dịch.
 
 Theo tài liệu Zalo OA: khách mở Mini App bán hàng từ menu trong khung chat; tin về đơn hàng có tiêu đề, nội dung,
-bảng thông tin và tối đa 4 nút. Khách chỉ thấy shop mình đã mua, đã bấm menu hoặc đang quan tâm.
+bảng thông tin và tối đa 4 nút. Khách chỉ thấy shop mình đã mua, đã xin làm cộng tác viên hoặc từng nhận tin.
 Không có ô nhập tin vì phía shop không có hộp thư; khách dùng menu của khung chat.
 """
 from datetime import datetime
@@ -9,9 +9,8 @@ from types import SimpleNamespace
 
 from flask import Blueprint, abort, g, redirect, render_template, request, url_for
 from sqlalchemy import func, select, update
-from sqlalchemy.exc import IntegrityError
 
-from mo_hinh import DonHang, NguoiDung, QuanTam, SanPham, Shop, ThanhVien, TinNhan, phien as db
+from mo_hinh import DonHang, NguoiDung, SanPham, Shop, ThanhVien, TinNhan, phien as db
 
 from .chung import can_dang_nhap, cua_ctv, cua_khach, khong_dau, la_tuan_thu, shop_dang_mo
 
@@ -66,24 +65,7 @@ def chat(ma):
     if any(t.tu_shop and not t.da_doc for t in tin):
         db.execute(update(TinNhan).where(*dk, TinNhan.tu_shop.is_(True)).values(da_doc=True))
         db.commit()
-    return render_template("chat.html", oa=shop, tin=tin, xem=luot_xem(tin), tv=lam_ctv(shop), quan_tam=db.scalar(
-        select(QuanTam.id).where(QuanTam.shop_id == shop.id, QuanTam.nguoi_id == g.nguoi.id)))
-
-
-@bp.post("/oa/<ma>/quan-tam")
-@cua_khach
-def quan_tam(ma):
-    shop = lay_shop(ma)
-    q = db.scalar(select(QuanTam).where(QuanTam.shop_id == shop.id, QuanTam.nguoi_id == g.nguoi.id))
-    if q:
-        db.delete(q)
-    else:
-        db.add(QuanTam(shop_id=shop.id, nguoi_id=g.nguoi.id, luc=shop.bay_gio()))
-    try:
-        db.commit()
-    except IntegrityError:                              # bấm hai lần cùng lúc
-        db.rollback()
-    return redirect(url_for(".chat", ma=ma))
+    return render_template("chat.html", oa=shop, tin=tin, xem=luot_xem(tin), tv=lam_ctv(shop))
 
 
 # ---------- Danh sách và nội dung các cuộc trò chuyện ----------

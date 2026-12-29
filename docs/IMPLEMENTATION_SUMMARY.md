@@ -9,7 +9,7 @@
 - Tổng quan cảnh báo khi tỷ lệ cấn trừ vượt 8%.
 - Một shop có nhiều chương trình, mỗi chương trình có sản phẩm, biểu, thời gian giữ, ngày chi, ngưỡng cảnh báo và thuế riêng.
 
-Chủ shop không còn trả lời tin nhắn nên khung chat của khách bỏ ô nhập chữ. Tin cũ vẫn còn. Cộng tác viên chỉ xem được tin về đơn từ link của mình, tên khách được thay bằng "Khách" và một số.
+Chủ shop không còn trả lời tin nhắn nên khung chat của khách bỏ ô nhập chữ. Tin cũ vẫn còn. Nút Quan tâm cũng đã bỏ vì shop không còn gửi tin truyền thông. Cộng tác viên chỉ xem được tin về đơn từ link của mình, tên khách được thay bằng "Khách" và một số.
 
 ## Phần cộng tác viên, người mua, tuân thủ
 

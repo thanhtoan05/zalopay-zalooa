@@ -1,7 +1,7 @@
 {% extends 'mini.html' %}{% set oa = don.shop %}{% block ten %}Thanh toán · Split-Pay{% endblock %}{% block lop %}pay tienhinh{% endblock %}
 {% block lui %}{{ url_for('mua_hang.san_pham', id_=don.dong[0].san_pham_id) }}{% endblock %}{% block tieu_de %}Thanh toán{% endblock %}
 {% block phu %}{% set n = chua_doc() %}<a class="chuongtron" href="{{ url_for('tai_khoan.thong_bao') }}" aria-label="Thông báo{% if n %}, {{ n }} chưa đọc{% endif %}">{{ d.ic('chuong') }}{% if n %}<i class="dem">{{ n if n < 100 else '99+' }}</i>{% endif %}</a>{% endblock %}
-{% block noi %}<form method="post" id="tt" data-mot-lan>{{ d.csrf_o() }}
+{% block noi %}<form method="post" id="tt">{{ d.csrf_o() }}
 <div class="sotien">{{ d.tien_lon(don.gia_tri) }}<p class="ghichu tinh"><span>{{ don.shop.ten }}</span></p></div>
 <dl class="dong chitiet">{% for x in don.dong %}<div><dt>{{ x.ten }}</dt><dd>{{ x.so_luong }} × {{ x.don_gia|vnd }}</dd></div>{% endfor %}<div><dt>Mã đơn</dt><dd>{{ don.ma }}</dd></div></dl>
 <fieldset><legend class="muc4">Nguồn tiền</legend><div class="luoi ba">{% for n in nguon %}<label><input type="radio" name="nguon" value="{{ n }}"{% if loop.first %} checked{% endif %}>{{ d.ic({'QR':'qr','Thẻ':'the'}.get(n, 'vi')) }}{{ n }}</label>{% endfor %}</div></fieldset>

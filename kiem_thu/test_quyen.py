@@ -105,7 +105,7 @@ k("thoi-trang-mint" in kh.get("/?tim=thoi trang").chu and "gia-dung" not in kh.c
 for u in ("/oa/", "/s/"):                               # tài khoản shop không vào được phía khách của shop nào
     for t in ("mint", "lananh"):
         k(ai[t].get(u + gia_tri["ma"]).url.startswith("/shop/") and "Tài khoản shop không" in ai[t].bao(), f"{t} mở {u}")
-for u in (f"/oa/{gia_tri['ma']}/quan-tam", f"/sp/{gia_tri['id_']}/mua", f"/s/{gia_tri['ma']}/xin-lam-ctv"):
+for u in (f"/sp/{gia_tri['id_']}/mua", f"/s/{gia_tri['ma']}/xin-lam-ctv"):
     ai["mint"].post(u, noi_dung="mua hàng", so_luong="1")
     k("Tài khoản shop không" in ai["mint"].bao(), "shop gửi " + u)
 k(not db.scalar(select(TinNhan.id).join(NguoiDung, NguoiDung.id == TinNhan.nguoi_id).where(NguoiDung.ten_dang_nhap == "mint")), "shop vẫn nhắn được")

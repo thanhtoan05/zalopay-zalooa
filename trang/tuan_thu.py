@@ -25,7 +25,7 @@ def ds():
     loc = request.args.get("loc") if request.args.get("loc") in TRANG_THAI else "cho"
     sp = db.scalars(select(SanPham).where(SanPham.duyet == loc).order_by(SanPham.id.desc()).limit(200)).all()
     kn = set(db.scalars(select(KiemDuyet.san_pham_id).where(KiemDuyet.id.in_(select(func.max(KiemDuyet.id)).group_by(KiemDuyet.san_pham_id)), KiemDuyet.viec == "khieu_nai")))
-    return render_template("tuan_thu/ds.html", sp=sp, dem=dem, loc=loc, nghi={p.id: nghi_van(p) for p in sp} if loc in ("cho", "bo_sung") else {}, khieu_nai=kn, NHOM=NHOM)
+    return render_template("tuan_thu/ds.html", sp=sp, dem=dem, loc=loc, nghi={p.id: nghi_van(p) for p in sp} if loc in ("cho", "bo_sung") else {}, khieu_nai=kn)
 
 
 @bp.route("/san-pham/<int:id_>", methods=["GET", "POST"])

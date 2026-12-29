@@ -5,7 +5,7 @@ Hệ thống chỉ gợi ý bằng từ khóa. Người của bộ phận tuân 
 from sqlalchemy import func, select
 
 from mo_hinh import ChuongTrinh, DanhMucCam, KiemDuyet, SanPham, SanPhamCT, ThanhVien, gio_vn, phien as db
-from nghiep_vu import Loi, bao, cap_nhat_trang_thai, ghi, khong_dau, thong_tin_sp
+from nghiep_vu import Loi, bao, cap_nhat_trang_thai, khong_dau, thong_tin_sp
 
 NHOM = {   # bốn nhóm theo điểm b khoản 1 Điều 25 như đặc tả nêu, thêm nhóm rủi ro cao của giai đoạn đầu
     "cam": "Hàng cấm đầu tư kinh doanh", "da_cap": "Hàng kinh doanh đa cấp không có giấy chứng nhận đăng ký", "yeu_cau": "Cơ quan nhà nước yêu cầu từ chối",

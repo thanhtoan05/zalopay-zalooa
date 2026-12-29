@@ -3,10 +3,9 @@
 {% elif tv and tv.trang_thai == 'moi' %}<a href="{{ url_for('ctv.tham_gia', ma_ct=tv.chuong_trinh.ma) }}">Lời mời CTV</a>
 {% elif tv and tv.trang_thai == 'xin' %}<span>Chờ duyệt CTV</span>
 {% else %}<form method="post" action="{{ url_for('ctv.xin', ma=oa.ma) }}" data-hoi="Xin làm cộng tác viên của {{ oa.ten }}?">{{ d.csrf_o() }}<button>Làm CTV</button></form>{% endif %}{% endmacro %}
-{% macro nut_qt(c='') %}<form method="post" action="{{ url_for('oa.quan_tam', ma=oa.ma) }}">{{ d.csrf_o() }}<button class="{{ c }}">{{ 'Bỏ quan tâm' if quan_tam else 'Quan tâm' }}</button></form>{% endmacro %}
-{% block dau %}<a class="lui" href="{{ url_for('oa.ds') }}" aria-label="Quay lại">{{ d.ic('lui') }}</a><h1><span><span>{{ oa.ten }}</span>{% if oa.xac_thuc %}{{ d.tich('tieude') }}{% endif %}</span><small>Tài khoản OA{% if quan_tam %} · Đang quan tâm{% endif %}</small></h1>
-<a class="nutdau" href="{{ url_for('mua_hang.trang_shop', ma=oa.ma) }}" aria-label="Xem hàng">{{ d.ic('nhanh') }}</a><details><summary class="nutdau" aria-label="Tùy chọn">{{ d.ic('ds') }}</summary><nav class="xo"><a href="{{ url_for('mua_hang.don_shop', ma=oa.ma) }}">Đơn của tôi</a>{{ nut_qt('qt') }}</nav></details>{% endblock %}
+{% block dau %}<a class="lui" href="{{ url_for('oa.ds') }}" aria-label="Quay lại">{{ d.ic('lui') }}</a><h1><span><span>{{ oa.ten }}</span>{% if oa.xac_thuc %}{{ d.tich('tieude') }}{% endif %}</span><small>Tài khoản OA</small></h1>
+<a class="nutdau" href="{{ url_for('mua_hang.trang_shop', ma=oa.ma) }}" aria-label="Xem hàng">{{ d.ic('nhanh') }}</a>{% endblock %}
 {% block noi %}<div id="tin" data-lam-moi>
 <article class="tgd"><h3>Chào {{ nguoi.ten }}</h3><p>{{ oa.ten }} cảm ơn bạn đã ghé. {{ oa.mo_ta }}</p><a class="nutgd" href="{{ url_for('mua_hang.trang_shop', ma=oa.ma) }}">Xem hàng</a></article>
-{{ d.tin(tin, false, oa, true, xem) }}</div>{% endblock %}
-{% block chan %}<div class="duoichat"><nav class="menuoa" aria-label="Menu shop"><a href="{{ url_for('mua_hang.trang_shop', ma=oa.ma) }}">Xem hàng</a><a href="{{ url_for('mua_hang.don_shop', ma=oa.ma) }}">Đơn của tôi</a>{% if not quan_tam %}{{ nut_qt() }}{% endif %}{{ lam_ctv() }}</nav></div>{% endblock %}
+{{ d.tin(tin, oa, xem) }}</div>{% endblock %}
+{% block chan %}<div class="duoichat"><nav class="menuoa" aria-label="Menu shop"><a href="{{ url_for('mua_hang.trang_shop', ma=oa.ma) }}">Xem hàng</a><a href="{{ url_for('mua_hang.don_shop', ma=oa.ma) }}">Đơn của tôi</a>{{ lam_ctv() }}</nav></div>{% endblock %}

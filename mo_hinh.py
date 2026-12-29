@@ -284,7 +284,7 @@ class ThongBao(Base):
 
 
 class QuanTam(Base):
-    """Khách bấm Quan tâm Official Account."""
+    """Khách quan tâm Official Account. Web không còn nút Quan tâm; bảng giữ dữ liệu cũ và dữ liệu mẫu."""
     __tablename__ = "quan_tam"
     __table_args__ = (UniqueConstraint("shop_id", "nguoi_id"),)
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -294,7 +294,7 @@ class QuanTam(Base):
 
 
 class BaiViet(Base):
-    """Tin truyền thông: shop soạn một lần, gửi vào khung chat của mọi người đang quan tâm."""
+    """Tin truyền thông mẫu trong khung chat. Web không còn chỗ soạn tin mới."""
     __tablename__ = "bai_viet"
     id: Mapped[int] = mapped_column(primary_key=True)
     shop_id: Mapped[int] = khoa_ngoai("shop.id")
