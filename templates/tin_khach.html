@@ -1,3 +1,3 @@
 {% extends 'dt.html' %}{% block ten %}Khách của {{ tv.shop.ten }}{% endblock %}{% block lop %}oa{% endblock %}{% block dau %}<h1>Tin nhắn</h1>{% endblock %}
 {% block noi %}{% include '_the_tin.html' %}{% if ds %}<ul class="chats">{% for k, t in ds %}{{ d.cuoc(url_for('oa.mot_khach', tv_id=tv.id, khach_id=k.id), k, ('Shop: ' if t.tu_shop else '') ~ (t.tieu_de or t.noi_dung), t.luc|luc_ngan(tv.shop.bay_gio())) }}{% endfor %}</ul>
-{% else %}<p class="trong-tron">Shop chưa có khách nào nhắn tin.</p>{% endif %}{% endblock %}
+{% else %}<p class="trong-tron">Chưa có đơn nào từ link của bạn.</p>{% endif %}{% endblock %}

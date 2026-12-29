@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import delete, func, select
+from werkzeug.datastructures import MultiDict
 
 from kiem_duyet import TRANG_THAI, gui_duyet, khieu_nai
 from mo_hinh import (BieuHoaHong, ChiTra, ChuongTrinh, DieuChinh, DonHang, KiemDuyet, NguoiDung, NhatKy, QuanTam, SanPham, SanPhamCT, Shop, ThanhVien, TinNhan,
@@ -14,7 +15,7 @@ from mo_hinh import (BieuHoaHong, ChiTra, ChuongTrinh, DieuChinh, DonHang, KiemD
 from nghiep_vu import (NGAY_CHI, THAM_SO_DAU, TIN_DA_GIAO, ChinhSach, Loi, anh_huong_hoan, bang_phi, bao, cac_chuong_trinh, cap_nhat_trang_thai, chay_tu_chi, chi_tieu, chi_tra,
                        doi_tham_so, gan_bieu, ghi, hoan_theo_lich, hoan_tien, khoa_shop, kiem_bac, ky_chu, ky_ap_dung, ky_cua, ky_sau, loi_nhuan, ma_ngau_nhien, mo_ta_bieu, ngay_chi,
                        nhan_don, pct, quyet_toan, tao_bieu, tao_chuong_trinh, them_sp, tinh_shop, trung_ten, vnd)
-from tai_chinh import chi_tiet_bac, tiered_commission
+from tai_chinh import CoDinh, chi_tiet_bac, tiered_commission
 
 from .chung import NGANH, bao_loi, bo_dau_cham, can_dang_nhap, chu, cua_shop, khong_dau, la_tuan_thu, ma_qr, mot_cua, phan_tram, shop_cua_toi, so_nguyen
 
@@ -366,6 +367,13 @@ def bieu_dang_dung(shop):
 
 
 def doc_bac(nguon):
+    if nguon.get("cach") == "don":
+        s = bo_dau_cham(nguon.get("tien_don")) or ""
+        if not re.fullmatch(r"[0-9]{1,12}", s):
+            raise Loi("Số tiền mỗi đơn: nhập số tiền.", "tien_don")
+        bac = CoDinh(int(s))
+        kiem_bac(bac)
+        return bac
     moc, ty = nguon.getlist("moc"), nguon.getlist("ty_le")
     bac = []
     for i, (m, r) in enumerate(zip(moc, ty)):
@@ -395,7 +403,8 @@ def tinh_hoa_hong(shop):
 def ket_qua_tinh(shop, a):
     try:
         bac = doc_bac(a)
-        s = bo_dau_cham(a.get("doanh_thu")) or "0"
+        co_dinh = getattr(bac, "tien", 0)
+        s = "0" if co_dinh else bo_dau_cham(a.get("doanh_thu")) or "0"
         if not re.fullmatch(r"[0-9]{1,12}", s):
             raise Loi("Doanh thu: nhập số tiền.", "doanh_thu")
     except Loi as e:
@@ -408,6 +417,8 @@ def ket_qua_tinh(shop, a):
         if ky:
             th = kq["cs"][ct.id].tham_so(ky).theta
             so = {"ky": ky, "nay": loi_nhuan(kq, th, ky, ct=ct.id), "moi": loi_nhuan(tinh_shop(shop, thu_bieu=(ct.id, bac)), th, ky, ct=ct.id)}
+    if co_dinh:
+        return {"co_dinh": co_dinh, "mau": [(n, n * co_dinh) for n in (1, 5, 10, 20, 50)], "so": so}
     mau = sorted({5_000_000, 10_000_000, 20_000_000, 50_000_000, 100_000_000} | {m for m, _ in bac if m})[:8]
     return {"S": S, "C": tiered_commission(S, bac), "tung_bac": chi_tiet_bac(S, bac), "mau": [(m, tiered_commission(m, bac)) for m in mau], "so": so}
 
@@ -426,21 +437,24 @@ def trang_hoa_hong(shop, ct, cts, loi=None, form=None):
     ds = bieu_dang_dung(shop)
     tv = db.scalars(select(ThanhVien).where(ThanhVien.chuong_trinh_id == ct.id, ThanhVien.trang_thai == "dang")).all()
     sau = cs.bieu(None, toi)
-    bac = [(vnd(m)[:-1], pct(r)[:-1]) for m, r in sau.bang()]
-    if form is not None and form.getlist("moc"):
-        bac = list(zip(form.getlist("moc"), form.getlist("ty_le")))
-    a = form if form is not None and form.getlist("moc") else _nguon(ct, bac, "35.000.000")
+    a = form if form is not None and (form.getlist("moc") or form.get("cach")) else _nguon(ct, sau.bang(), "35.000.000")
     trong = {p.id for p in ct.san_pham}
-    return render_template("shop/hoa_hong.html", ct=ct, cts=cts, ds=ds, bac=bac, tt=TRANG_THAI, loi=loi, f=form or {}, nay=cs.bieu(None, ky), sau=sau, ts=cs.tham_so(ky), ts_sau=cs.tham_so(toi),
+    return render_template("shop/hoa_hong.html", ct=ct, cts=cts, ds=ds, muc=_muc(a), tt=TRANG_THAI, loi=loi, f=form or {}, nay=cs.bieu(None, ky), sau=sau, ts=cs.tham_so(ky), ts_sau=cs.tham_so(toi),
                            ky_toi=toi, tu_ky=ky_ap_dung(ct), ngay_chi=NGAY_CHI, phi=bang_phi(shop), so_ctv=len(tv), dung={b.id: [t for t in tv if (r := cs.rieng(t.id, toi)) and r.id == b.id] for b in ds},
                            them=[p for p in db.scalars(select(SanPham).where(SanPham.shop_id == shop.id, SanPham.dang_ban.is_(True)).order_by(SanPham.id)) if p.id not in trong],
                            **ket_qua_tinh(shop, a),
                            lich_su=db.scalars(select(NhatKy).where(NhatKy.shop_id == shop.id).order_by(NhatKy.id.desc()).limit(50)).all())
 
 
-def _nguon(ct, bac, doanh_thu):
-    from werkzeug.datastructures import MultiDict
-    return MultiDict([("ct", ct.id if ct else 0), ("doanh_thu", doanh_thu)] + [("moc", m) for m, _ in bac] + [("ty_le", r) for _, r in bac])
+def _nguon(ct, bang, doanh_thu):
+    """Giá trị ban đầu của các ô mức hoa hồng, cùng dạng với biểu mẫu gửi lên."""
+    tien = getattr(bang, "tien", 0)
+    return MultiDict([("ct", ct.id if ct else 0), ("doanh_thu", doanh_thu), ("cach", "don" if tien else "ty_le"), ("tien_don", vnd(tien or 20_000)[:-1])]
+                     + [x for m, r in ([(0, 0.05)] if tien else bang) for x in (("moc", vnd(m)[:-1]), ("ty_le", pct(r)[:-1]))])
+
+
+def _muc(a):
+    return {"cach": a.get("cach"), "tien_don": a.get("tien_don", "20.000"), "doanh_thu": a.get("doanh_thu", "35.000.000"), "bac": list(zip(a.getlist("moc"), a.getlist("ty_le"))) or [("0", "5")]}
 
 
 @bp.route("/shop/<ma>/hoa-hong/moi", methods=["GET", "POST"])
@@ -458,9 +472,8 @@ def chuong_trinh_moi(shop):
         except Loi as e:
             bao_loi(e)
             loi = e
-    bac = list(zip(f.getlist("moc"), f.getlist("ty_le"))) or [("0", "5"), ("10.000.000", "8"), ("30.000.000", "10")]
-    a = f if f.getlist("moc") else _nguon(None, bac, "35.000.000")
-    return render_template("shop/chuong_trinh_moi.html", sp=sp, f=f, loi=loi, bac=bac, ts=SimpleNamespace(**THAM_SO_DAU), ngay_chi=NGAY_CHI, tt=TRANG_THAI, **ket_qua_tinh(shop, a))
+    a = f if f.getlist("moc") or f.get("cach") else _nguon(None, [(0, .05), (10_000_000, .08), (30_000_000, .1)], "35.000.000")
+    return render_template("shop/chuong_trinh_moi.html", sp=sp, f=f, loi=loi, muc=_muc(a), ts=SimpleNamespace(**THAM_SO_DAU), ngay_chi=NGAY_CHI, tt=TRANG_THAI, **ket_qua_tinh(shop, a))
 
 
 @bp.post("/shop/<ma>/hoa-hong")
@@ -482,7 +495,7 @@ def _luu_hoa_hong(shop, ct, viec):
         if len(bieu_dang_dung(shop)) >= 20:
             raise Loi("Tối đa 20 biểu đang dùng.")
         bac = doc_bac(request.form)
-        ten = chu("ten_bieu", "Tên mức", 60, False) or " / ".join(pct(r) for _, r in bac)
+        ten = chu("ten_bieu", "Tên mức", 60, False) or (f"{vnd(bac.tien)} mỗi đơn" if isinstance(bac, CoDinh) else " / ".join(pct(r) for _, r in bac))
         b = tao_bieu(shop, g.nguoi, ten, bac)
         flash(f"Đã lưu mức “{b.ten}”" + (f", áp dụng từ kỳ {ky_chu(gan_bieu(ct, g.nguoi, b.id))}." if viec == "luu_muc" else "."))
     elif viec == "mac_dinh":

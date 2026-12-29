@@ -178,3 +178,5 @@ summary{font-weight:500;cursor:pointer;list-style:none}summary::-webkit-details-
 .doi{align-items:start}.nhap>p{margin:0}.ngang{align-items:end}.nhap+details,.nhap+.mo{margin-top:16px}
 @media(max-width:860px){.doi{gap:18px 0}}
 .nhap>.bacs+p{margin:-10px 0}
+fieldset.tron{border:0;margin:0;padding:0;min-width:0;display:grid;gap:14px}
+fieldset.tron:disabled{display:none}

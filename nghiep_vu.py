@@ -13,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 
 from mo_hinh import (ApDung, Bac, BieuHoaHong, ChiTra, ChuongTrinh, DieuChinh, DonHang, DongDon, HoanTien, KiemDuyet, NhatKy, QuanTam, SanPham, SanPhamCT, Shop,
                      ThamSo, ThanhVien, ThongBao, TinNhan, YeuCauHoan, phien as db)
-from tai_chinh import (LoiBac, apply_refund, commission_status, contribution_margin, kiem_tra_bieu_bac, net_revenue, settle_payout,
+from tai_chinh import (CoDinh, LoiBac, apply_refund, commission_status, contribution_margin, kiem_tra_bieu_bac, net_revenue, settle_payout,
                        validate_inputs, withhold_tax)
 
 
@@ -21,6 +21,8 @@ PHUONG_THUC = {"Ví ZaloPay": 0.008, "QR": 0.011, "Thẻ": 0.015}   # phí giả
 NGAY_CHI = (5, 10, 15)                                  # kỳ chi trả cho chọn: ngày này của tháng sau
 THAM_SO_DAU = {"so_ngay_giu": 7, "delta": 1, "theta": 0.1, "ngay_chi": 5, "thue": "none", "thue_suat": 0.0, "thue_nguong": 0}
 TIEN_TOI_DA = 1_000_000_000
+NGUONG_CAN_TRU = 0.08                                   # KPI ở Bảng 3.3: hoa hồng phải cấn trừ không quá 8% hoa hồng đã khả dụng
+THUE_GOI_Y = (0.1, 5_000_000)                           # mức điền sẵn khi shop bật khấu trừ thuế, theo mục 3.2.1
 
 
 class Loi(Exception):
@@ -141,6 +143,10 @@ def cac_chuong_trinh(shop):
 
 
 def kiem_bac(bac):
+    if isinstance(bac, CoDinh):
+        if not 1 <= bac.tien <= 100_000_000:
+            raise Loi("Số tiền mỗi đơn: từ 1đ đến 100.000.000đ.", "tien_don")
+        return
     if len(bac) > 10:
         raise Loi("Biểu hoa hồng có tối đa 10 bậc.", "bac")
     try:
@@ -154,7 +160,7 @@ def tao_bieu(shop, nguoi, ten, bac):
     if not 1 <= len(ten) <= 60:
         raise Loi("Tên biểu hoa hồng cần từ 1 đến 60 ký tự.", "ten_bieu")
     kiem_bac(bac)
-    b = BieuHoaHong(shop_id=shop.id, ten=ten, bac=[Bac(moc=m, ty_le=r) for m, r in bac])
+    b = BieuHoaHong(shop_id=shop.id, ten=ten, co_dinh=getattr(bac, "tien", 0), bac=[Bac(moc=m, ty_le=r) for m, r in bac])
     db.add(b)
     db.flush()
     ghi(shop, nguoi, "Tạo biểu hoa hồng", moi=mo_ta_bieu(b))
@@ -164,6 +170,8 @@ def tao_bieu(shop, nguoi, ten, bac):
 def mo_ta_bieu(b):
     if b is None:
         return "Theo mặc định của chương trình"
+    if b.co_dinh:
+        return f"{b.ten}: {vnd(b.co_dinh)} mỗi đơn"
     g = b.bang()
     return f"{b.ten}: " + (pct(g[0][1]) if len(g) == 1 else "; ".join(f"{'trên' if m else 'từ'} {vnd(m)} {pct(r)}" for m, r in g))
 
@@ -368,33 +376,39 @@ def chi_tieu(kq, ct_id, ky=None):
     link = [x for x in don if x["tu_link"]]
     hh = [h for (t, k), h in kq["hoa_hong"].items() if kq["tv"][t].chuong_trinh_id == ct_id and (not ky or k == ky)]
     kha, can, nr = sum(h["kha_dung"] for h in hh), -sum(h["can_tru"] for h in hh), sum(x["NR"] for x in don if x["ct"] == ct_id)
-    return {"nguon": sum(bool(x["tv"]) for x in link) / len(link) if link else None, "can_tru": can / kha if kha > 0 else None, "chi_phi": sum(h["C"] for h in hh) / nr if nr > 0 else None,
+    return {"nguon": sum(bool(x["tv"]) for x in link) / len(link) if link else None, "can_tru": can / kha if kha > 0 else None, "vuot": kha > 0 and can / kha > NGUONG_CAN_TRU, "chi_phi": sum(h["C"] for h in hh) / nr if nr > 0 else None,
             "cho": sum(h["cho"] for h in hh), "kha_dung": kha, "tien_can_tru": -can}
 
 
 def quyet_toan(kq, tv):
-    """Bảng chi trả từng kỳ của một CTV (CT 2.8, 2.10) và số còn phải trả tính đến kỳ đã đến ngày chi."""
+    """Bảng chi trả từng kỳ của một CTV (CT 2.8, 2.10) và số còn phải trả tính đến kỳ đã đến ngày chi.
+
+    Kỳ đã chi là kỳ đã khóa: khoản hoàn đến sau ngày chi không sửa số đã chi mà trừ vào lần chi kế tiếp.
+    Kỳ đến hạn mà chưa chi thì gộp vào kỳ đến hạn gần nhất.
+    """
     A, cs = kq["A"].get(tv.id, dict.fromkeys(kq["ky_qt"], 0)), kq["cs"][tv.chuong_trinh_id]
-    thue = lambda ky, tien: withhold_tax(tien, (t := cs.tham_so(ky)).thue, t.thue_suat, t.thue_nguong)
-    tra, du = settle_payout(A.values())
+    ts = {k: cs.tham_so(k) for k in A}
     da = {c.ky: c for c in db.scalars(select(ChiTra).where(ChiTra.thanh_vien_id == tv.id))}
-    bang = []
-    for k, t, x in zip(A, tra, du):
-        c = da.get(k)
-        th, nhan = (c.thue, c.so_tien - c.thue) if c else thue(k, t)
-        bang.append({"ky": k, "A": A[k], "tra": c.so_tien if c else t, "du": x, "thue": th, "nhan": nhan, "ngay": ngay_chi(k, cs.tham_so(k).ngay_chi), "da_chi": c})
-    den_han = [x["ky"] for x in bang if x["ngay"] <= kq["d"]]
-    ky = den_han[-1] if den_han else None
-    con = 0
-    if ky and ky not in da:
-        # Tính trên tổng tích lũy để một khoản hoàn làm thay đổi kỳ đã chi sẽ được bù vào lần chi sau
-        con, dung = sum(A[k] for k in den_han) - sum(c.so_tien for c in da.values()), tra[den_han.index(ky)]
-        if abs(con - dung) <= len(da):
-            con = dung                                  # lệch dưới 1đ mỗi lần chi, do bản cũ làm tròn khác
-        con = max(0, con)
-    th, nhan = thue(ky, con) if con else (0, 0)
+    ngay = {k: ngay_chi(k, ts[k].ngay_chi) for k in A}
+    den_han = [k for k in A if ngay[k] <= kq["d"]]
+    ky, bang, no = den_han[-1] if den_han else None, [], 0
+    for k, dinh_muc in zip(A, settle_payout(A.values())[1]):
+        truoc, c, gop = no, da.get(k), False
+        no += A[k]
+        if c:
+            tra, th = c.so_tien, c.thue
+            no -= tra
+            if abs(no - dinh_muc) <= len(da):
+                no = dinh_muc                           # lệch dưới 1đ mỗi lần chi, do bản cũ làm tròn khác
+        elif gop := k != ky and k in den_han:           # chưa chi, để dồn sang kỳ đến hạn sau
+            tra, th = 0, 0
+        else:
+            tra, no = max(0, no), min(0, no)
+            th = withhold_tax(tra, ts[k].thue, ts[k].thue_suat, ts[k].thue_nguong)[0]
+        bang.append({"ky": k, "A": A[k], "truoc": truoc, "tra": tra, "du": min(0, no), "thue": th, "nhan": tra - th, "ngay": ngay[k], "da_chi": c, "gop": gop})
+    han = next((x for x in bang if x["ky"] == ky and not x["da_chi"]), {"tra": 0, "thue": 0, "nhan": 0, "truoc": 0})
     toi = next(x for x in bang if x["ngay"] > kq["d"])  # lần chi tới là kỳ gần nhất chưa đến ngày chi
-    return {"bang": bang[::-1], "ky": ky, "con": con, "thue": th, "nhan": nhan, "toi": toi}
+    return {"bang": bang[::-1], "ky": ky, "con": han["tra"], "thue": han["thue"], "nhan": han["nhan"], "truoc": han["truoc"], "toi": toi}
 
 
 def chi_tra(shop, tv, kq=None, tu_dong=False):

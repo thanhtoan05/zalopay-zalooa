@@ -106,13 +106,19 @@ if (tin) {
   }, 6000);
 }
 
+// Cách tính hoa hồng: chỉ gửi các ô của cách đang chọn
+$$("select[name=cach]").forEach(c => {
+  const xem = () => $$("[data-cach]", c.form).forEach(x => x.disabled = x.dataset.cach !== c.value);
+  c.addEventListener("input", xem); addEventListener("pageshow", xem); xem();
+});
+
 // Ô tính hoa hồng: gõ tới đâu hỏi máy chủ tới đó, công thức chỉ nằm ở máy chủ
 $$("form[data-tinh]").forEach(f => {
   const o = f.querySelector(".ketqua"); let hen, lan = 0;
   f.addEventListener("input", () => {
     clearTimeout(hen);
     hen = setTimeout(async () => {
-      const p = new URLSearchParams([...new FormData(f)].filter(([k]) => ["doanh_thu", "moc", "ty_le", "ct"].includes(k))), nay = ++lan;
+      const p = new URLSearchParams([...new FormData(f)].filter(([k]) => ["doanh_thu", "moc", "ty_le", "ct", "cach", "tien_don"].includes(k))), nay = ++lan;
       try {
         const r = await fetch(`${f.dataset.tinh}?${p}`); if (!r.ok || r.redirected) return;
         const t = await r.text(); if (nay === lan) o.innerHTML = t;

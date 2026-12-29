@@ -3,7 +3,7 @@
 Web bán hàng mô phỏng có chia hoa hồng cho cộng tác viên. Bài tập nhóm môn FIN122A. Tài khoản, tiền và đơn hàng đều là mô phỏng, không kết nối Zalo hay ZaloPay.
 
 - **Khách:** đăng nhập, tìm tên shop, mở khung chat Official Account của shop, bấm **Xem hàng** để vào Mini App mua hàng; nhận tin về đơn hàng ngay trong khung chat.
-- **Cộng tác viên:** nhận link và mã QR, xem (không trả lời) tin nhắn của shop với khách, theo dõi hoa hồng và chi trả.
+- **Cộng tác viên:** nhận link và mã QR, xem tin về đơn từ link của mình, theo dõi hoa hồng và chi trả.
 - **Chủ shop:** dùng tài khoản riêng; quản lý sản phẩm, đơn hàng, chương trình cộng tác viên, mức hoa hồng, chi trả và lợi nhuận.
 - **Bộ phận tuân thủ:** duyệt sản phẩm trước khi có link, gỡ sản phẩm vi phạm, khóa chương trình.
 

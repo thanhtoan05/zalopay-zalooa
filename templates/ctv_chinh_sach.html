@@ -3,6 +3,9 @@
 {% block noi %}{% include '_ctv_the.html' %}
 <div class="o">{{ d.chinh_sach(bieu, ts) }}</div>
 {% for k, b, t in sap_doi %}<h2>Từ kỳ {{ k|ky }}</h2><div class="o">{{ d.chinh_sach(b, t) }}</div>{% endfor %}
+{% if da_dung %}<h2>Đã áp dụng trước đây</h2>{% for k, b, t in da_dung %}<details class="o"><summary>Từ kỳ {{ k|ky }}</summary>{{ d.chinh_sach(b, t) }}</details>{% endfor %}{% endif %}
 <h2>Điều khoản</h2><div class="o">{% include '_dieu_khoan.html' %}</div>
-<h2>Bạn đã đồng ý</h2><dl class="dong o"><div><dt>Điều khoản</dt><dd>{{ dy.dieu_khoan.luc|gio if dy.dieu_khoan else tv.dong_y_luc|gio }}</dd></div><div><dt>Chia sẻ dữ liệu doanh số</dt><dd>{{ dy.du_lieu.luc|gio if dy.du_lieu else 'Chưa xác nhận' }}</dd></div><div><dt>Xác thực danh tính</dt><dd>{{ nguoi.xac_thuc_luc|gio if nguoi.xac_thuc_luc else 'Chưa' }}</dd></div></dl>
-{% if not dy.du_lieu %}<form method="post" class="dongy" data-dong-y>{{ d.csrf_o() }}<label class="chon"><input type="checkbox" name="du_lieu" value="1" required>Tôi đồng ý chia sẻ doanh số từ link của mình với shop</label><button class="nut chinh rong">Xác nhận</button></form>{% endif %}{% endblock %}
+<h2>Dữ liệu của bạn</h2><div class="o">{% include '_du_lieu.html' %}</div>
+<h2>Bạn đã đồng ý</h2><dl class="dong o"><div><dt>Điều khoản</dt><dd>{{ dy.dieu_khoan.luc|gio if dy.dieu_khoan else tv.dong_y_luc|gio }}</dd></div><div><dt>Chia sẻ dữ liệu doanh số</dt><dd>{% if rut %}Đã rút lại {{ rut.luc|gio }}{% else %}{{ dy.du_lieu.luc|gio if dy.du_lieu else 'Chưa xác nhận' }}{% endif %}</dd></div><div><dt>Xác thực danh tính</dt><dd>{{ nguoi.xac_thuc_luc|gio if nguoi.xac_thuc_luc else 'Chưa' }}</dd></div></dl>
+{% if dy.du_lieu and not rut %}<form method="post" class="dongy" data-hoi="Rút lại đồng ý? Bạn sẽ rời chương trình và đơn mới không tính hoa hồng.">{{ d.csrf_o() }}<button class="nut rong" name="viec" value="rut">Rút lại đồng ý chia sẻ dữ liệu</button></form>{% endif %}
+{% if not dy.du_lieu and tv.trang_thai == 'dang' %}<form method="post" class="dongy" data-dong-y>{{ d.csrf_o() }}<label class="chon"><input type="checkbox" name="du_lieu" value="1" required>Tôi đồng ý chia sẻ doanh số từ link của mình với shop</label><button class="nut chinh rong">Xác nhận</button></form>{% endif %}{% endblock %}

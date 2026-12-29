@@ -25,7 +25,7 @@ Ngày của shop bắt đầu từ 30/11/2026 và chỉ tiến, không lùi. Là
 
 ## Luồng chính, khoảng 10 phút
 
-**1. Tính hoa hồng (`haan`).** Mở **Hoa hồng**. Doanh thu 35.000.000 cho hoa hồng 2.600.000đ. Sửa thành 29.000.000, kết quả đổi ngay thành 2.020.000đ. Chưa bấm Lưu.
+**1. Tính hoa hồng (`haan`).** Mở **Hoa hồng**. Doanh thu 35.000.000 cho hoa hồng 2.600.000đ. Sửa thành 29.000.000, kết quả đổi ngay thành 2.020.000đ. Đổi **Cách tính** sang *Số tiền cố định mỗi đơn* để xem cách còn lại. Chưa bấm Lưu.
 
 **2. Tạo chương trình (`haan`).** Bấm **Tạo chương trình**, đặt tên "Combo đầu năm học", chọn *Bàn học gấp gọn* và *Vở ô ly 10 quyển*, bấm **Lưu chương trình**. Bàn học đã đạt kiểm duyệt nên chương trình hoạt động ngay; vở vẫn chờ duyệt. Chép mã chương trình.
 

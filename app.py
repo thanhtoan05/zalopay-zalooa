@@ -135,7 +135,7 @@ def tao_app(url=None):
     app.jinja_env.filters.update(luc_ngan=luc_ngan, vnd=nghiep_vu.vnd, pct=lambda x: "Không xác định" if x is None else nghiep_vu.pct(x),
                                  ngay=lambda t: t.strftime("%d/%m/%Y"), gio=lambda t: t.strftime("%H:%M %d/%m/%Y"), ky=nghiep_vu.ky_chu,
                                  so=lambda x: f"{int(x):,}".replace(",", "."))
-    app.jinja_env.globals["BIEU_TUONG"] = BIEU_TUONG
+    app.jinja_env.globals.update(BIEU_TUONG=BIEU_TUONG, thue_goi_y=nghiep_vu.THUE_GOI_Y, nguong_can_tru=nghiep_vu.NGUONG_CAN_TRU)
     app.jinja_env.trim_blocks = app.jinja_env.lstrip_blocks = True
 
     @app.get("/song")

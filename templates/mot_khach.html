@@ -1,4 +1,4 @@
 {% extends 'dt.html' %}{% block ten %}{{ khach.ten }} · {{ tv.shop.ten }}{% endblock %}{% block lop %}oa khungchat{% endblock %}
 {% block dau %}<a class="lui" href="{{ url_for('oa.tin_khach', tv_id=tv.id) }}" aria-label="Quay lại">{{ d.ic('lui') }}</a><h1><span><span>{{ khach.ten }}</span></span><small>Khách của {{ tv.shop.ten }}</small></h1>{% endblock %}
-{% block noi %}<div id="tin" data-lam-moi>{{ d.tin(tin, true, tv.shop, false, xem) }}</div>{% endblock %}
-{% block chan %}<p class="chixem">Tên khách được ẩn. Bạn chỉ xem được.</p>{% endblock %}
+{% block noi %}<div id="tin" data-lam-moi>{{ d.tin(tin, true, tv.shop, false) }}</div>{% endblock %}
+{% block chan %}<p class="chixem">Tên khách được ẩn. Chỉ có tin về đơn từ link của bạn.</p>{% endblock %}

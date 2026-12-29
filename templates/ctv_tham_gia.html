@@ -3,6 +3,7 @@
 {% block noi %}{% if chan %}<p class="bao bad">{{ chan }}</p>{% else %}
 <div class="o">{{ d.chinh_sach(bieu, ts) }}</div>{% for k, b, t in sap_doi %}<h2>Từ kỳ {{ k|ky }}</h2><div class="o">{{ d.chinh_sach(b, t) }}</div>{% endfor %}
 <h2>Điều khoản</h2><div class="o">{% include '_dieu_khoan.html' %}</div>
+<h2>Dữ liệu của bạn</h2><div class="o">{% include '_du_lieu.html' %}</div>
 {% if not nguoi.xac_thuc_luc %}<p class="bao cho">Cần xác thực danh tính trước khi nhận link.<a class="nut" href="{{ url_for('tai_khoan.xac_thuc', tiep=request.path) }}">Xác thực</a></p>
 {% else %}<form method="post" class="dongy" data-dong-y>{{ d.csrf_o() }}<label class="chon"><input type="checkbox" name="dieu_khoan" value="1" required>Tôi đồng ý với chính sách và điều khoản</label>
 <label class="chon"><input type="checkbox" name="du_lieu" value="1" required>Tôi đồng ý chia sẻ doanh số từ link của mình với shop</label><button class="nut chinh rong">Tham gia</button></form>{% endif %}

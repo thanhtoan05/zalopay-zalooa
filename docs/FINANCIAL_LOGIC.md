@@ -28,6 +28,18 @@ Toàn bộ công thức nằm trong `tai_chinh.py`. `nghiep_vu.py` đọc dữ l
 
 Khi chia hoa hồng về từng đơn, phần lẻ được chia theo phần dư lớn nhất, nên tổng các đơn luôn bằng đúng hoa hồng của kỳ.
 
+## Hoa hồng cố định mỗi đơn
+
+Phần này nằm ngoài CT 2.5; báo cáo chỉ nêu tên cách tính ở mục 1.4.5, chưa có công thức. Web dùng `fixed_commission`:
+
+c_k = min(B_k; số tiền cố định × phần chưa hoàn của đơn)
+
+Đơn hoàn một nửa thì hoa hồng còn một nửa, hoàn hết thì bằng 0. Hoa hồng không vượt quá cơ sở B_k của đơn. Nhóm cần xác nhận hai quy tắc này.
+
+## Kỳ đã chi
+
+Kỳ đã chi thì số đã chi không đổi. Nếu khách hoàn tiền sau đó, phần chi thừa được chuyển sang lần chi kế tiếp. Ví dụ: kỳ 09 đã chi 2.154.286đ, khách hoàn 6.000.000đ sau ngày chi nên thừa 134.286đ. Kỳ 10 có 200.000đ khả dụng, dự kiến nhận và thực chi đều là 65.714đ.
+
 ## Ví dụ kiểm tay
 
 Biểu 5% từ 0đ, 8% trên 10 triệu, 10% trên 30 triệu, phần nào tính theo mức của phần đó:
@@ -70,7 +82,8 @@ Trang một CTV có hai cột về cùng khoản hoàn. "Ghi nhận lúc hoàn" 
 | T_hold | 7 ngày | Hoa hồng, chính sách | Có |
 | Ngày chi | 5, chọn được 5, 10, 15 tháng sau | Hoa hồng, chính sách | Có |
 | θ_min | 10% | Hoa hồng, chính sách | Có |
-| Thuế τ, H | Tắt | Hoa hồng, chính sách | Căn cứ pháp lý, thuế suất, ngưỡng |
+| Ngưỡng cảnh báo tỷ lệ cấn trừ | 8% | `nghiep_vu.py`, `NGUONG_CAN_TRU` | Có |
+| Thuế τ, H | Tắt; điền sẵn 10% từ 5.000.000đ | Hoa hồng, chính sách | Căn cứ pháp lý, thuế suất, ngưỡng |
 | Seed dữ liệu demo | 20261130 | `du_lieu_demo.py`, biến `HAT` | Có |
 
 Khi chương trình đã có người tham gia, thay đổi biểu và chính sách áp dụng từ kỳ sau. Thuế tính theo từng lần chi.

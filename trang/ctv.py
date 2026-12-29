@@ -8,7 +8,7 @@ from nghiep_vu import ChinhSach, Loi, bao, ky_cua, ma_ngau_nhien, quyet_toan, ti
 from .chung import cua_ctv, cua_khach, link_ctv, ma_qr, qua_nhieu, them_lan
 
 bp = Blueprint("ctv", __name__)
-BAN_DIEU_KHOAN = "2026-12"
+BAN_DIEU_KHOAN = "2026-12-29"                           # đổi khi sửa nội dung điều khoản, để biết ai đã đồng ý với bản nào
 
 
 @bp.get("/ctv")
@@ -34,13 +34,19 @@ def nhap_ma():
     return redirect(url_for(".tham_gia", ma_ct=ma))
 
 
-def chinh_sach_cua(ct, tv_id=None):
+def chinh_sach_cua(ct, tv_id=None, tu=None):
+    """Chính sách của một CTV: đang áp dụng, sắp đổi, và các lần đã áp dụng kể từ kỳ tu."""
     cs, ky = ChinhSach(ct), ky_cua(ct.shop.bay_gio())
     sau = sorted({a.tu_ky for a in cs.ap if a.tu_ky > ky} | {t.tu_ky for t in cs.ts if t.tu_ky > ky})
     noi = lambda t: (t.so_ngay_giu, t.delta, t.ngay_chi, t.thue, t.thue_suat, t.thue_nguong)
     nay = (cs.bieu(tv_id, ky), cs.tham_so(ky))
     doi = [(k, cs.bieu(tv_id, k), cs.tham_so(k)) for k in sau]
-    return {"ct": ct, "bieu": nay[0], "ts": nay[1], "sap_doi": [d for d in doi if (d[1], noi(d[2])) != (nay[0], noi(nay[1]))]}
+    cu, moc = [], sorted({x.tu_ky for x in [*cs.ap, *cs.ts] if tu and tu < x.tu_ky <= ky} | ({tu} if tu else set()))
+    for k in moc:                                       # chỉ giữ những kỳ có thay đổi nhìn thấy được
+        b, t = cs.bieu(tv_id, k), cs.tham_so(k)
+        if not cu or (cu[-1][1], noi(cu[-1][2])) != (b, noi(t)):
+            cu.append((k, b, t))
+    return {"ct": ct, "bieu": nay[0], "ts": nay[1], "da_dung": cu[-2::-1], "tu_ky": cu[-1][0] if len(cu) > 1 else None, "sap_doi": [d for d in doi if (d[1], noi(d[2])) != (nay[0], noi(nay[1]))]}
 
 
 @bp.route("/ct/<ma_ct>", methods=["GET", "POST"])
@@ -155,19 +161,34 @@ def chi_tra(tv):
 @cua_ctv("dang", "ngung")
 def chinh_sach(tv):
     dy = {x.loai: x for x in db.scalars(select(DongY).where(DongY.thanh_vien_id == tv.id).order_by(DongY.id))}
+    rut = dy.get("rut_du_lieu")
+    if rut and "du_lieu" in dy and dy["du_lieu"].id > rut.id:       # đã đồng ý lại sau khi rút
+        rut = None
     if request.method == "POST":                        # người tham gia từ bản cũ chưa được hỏi riêng việc chia sẻ dữ liệu
-        if "du_lieu" not in dy and request.form.get("du_lieu") == "1":
+        if request.form.get("viec") == "rut":
+            if rut or "du_lieu" not in dy:
+                raise Loi("Bạn chưa đồng ý hoặc đã rút lại rồi.")
+            db.add(DongY(thanh_vien_id=tv.id, loai="rut_du_lieu", phien_ban=BAN_DIEU_KHOAN, luc=tv.shop.bay_gio()))
+            if tv.trang_thai == "dang":
+                _roi(tv, "Cộng tác viên rút đồng ý chia sẻ dữ liệu")
+            db.commit()
+            flash("Đã rút lại đồng ý. Bạn đã rời chương trình, hoa hồng đã có vẫn được chi đúng kỳ.")
+        elif "du_lieu" not in dy and tv.trang_thai == "dang" and request.form.get("du_lieu") == "1":
             db.add(DongY(thanh_vien_id=tv.id, loai="du_lieu", phien_ban=BAN_DIEU_KHOAN, luc=tv.shop.bay_gio()))
             db.commit()
         return redirect(url_for(".chinh_sach", tv_id=tv.id))
-    return render_template("ctv_chinh_sach.html", tv=tv, dy=dy, **chinh_sach_cua(tv.chuong_trinh, tv.id))
+    return render_template("ctv_chinh_sach.html", tv=tv, dy=dy, rut=rut, **chinh_sach_cua(tv.chuong_trinh, tv.id, ky_cua(tv.dong_y_luc)))
 
 
 @bp.post("/ctv/<int:tv_id>/roi")
 @cua_ctv("dang")
 def roi(tv):
-    tv.trang_thai, tv.ngung_luc, tv.ngung_boi = "ngung", tv.shop.bay_gio(), "ctv"
-    bao(tv.shop.chu_id, tv.ngung_luc, "Cộng tác viên rời chương trình", f"{g.nguoi.ten}, mã {tv.ma}.", url_for("shop.mot_ctv", ma=tv.shop.ma, tv_id=tv.id), tv.shop)
+    _roi(tv, "Cộng tác viên rời chương trình")
     db.commit()
     flash("Bạn đã rời chương trình. Hoa hồng đã có vẫn được chi đúng kỳ.")
     return redirect(url_for(".tong_quan", tv_id=tv.id))
+
+
+def _roi(tv, tieu_de):
+    tv.trang_thai, tv.ngung_luc, tv.ngung_boi = "ngung", tv.shop.bay_gio(), "ctv"
+    bao(tv.shop.chu_id, tv.ngung_luc, tieu_de, f"{g.nguoi.ten}, mã {tv.ma}.", url_for("shop.mot_ctv", ma=tv.shop.ma, tv_id=tv.id), tv.shop)

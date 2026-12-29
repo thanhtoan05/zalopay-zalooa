@@ -11,7 +11,7 @@ from flask import Blueprint, abort, g, redirect, render_template, request, url_f
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 
-from mo_hinh import NguoiDung, QuanTam, SanPham, Shop, ThanhVien, TinNhan, phien as db
+from mo_hinh import DonHang, NguoiDung, QuanTam, SanPham, Shop, ThanhVien, TinNhan, phien as db
 
 from .chung import can_dang_nhap, cua_ctv, cua_khach, khong_dau, la_tuan_thu, shop_dang_mo
 
@@ -104,7 +104,7 @@ def lay_tin(shop, khach_id, *dk):
     return db.scalars(select(TinNhan).where(TinNhan.shop_id == shop.id, TinNhan.nguoi_id == khach_id, *dk).order_by(*MOI_NHAT).limit(SO_TIN)).all()[::-1]
 
 
-# ---------- Cộng tác viên đang làm xem tin nhắn của shop với khách, không trả lời, không thấy tên khách (US-06) ----------
+# ---------- Cộng tác viên đang làm xem tin về đơn từ link của mình, không trả lời, không thấy tên khách (US-06) ----------
 def dang_lam_ctv():
     return db.scalars(select(ThanhVien).where(ThanhVien.nguoi_id == g.nguoi.id, ThanhVien.trang_thai == "dang").order_by(ThanhVien.id)).all()
 
@@ -112,6 +112,11 @@ def dang_lam_ctv():
 def khach_an(n):
     """Thay tên khách bằng một số, cùng một khách luôn là cùng một số."""
     return SimpleNamespace(id=n.id, ten=f"Khách {n.id}", xac_thuc=False)
+
+
+def tin_don_minh(tv):
+    """Chỉ tin về đơn từ link của chính cộng tác viên này (Bảng 3.7 của báo cáo); bỏ tin khách tự gõ và tin về đơn của người khác."""
+    return TinNhan.don_id.in_(select(DonHang.id).where(DonHang.thanh_vien_id == tv.id))
 
 
 def la_khach(shop):
@@ -122,13 +127,13 @@ def la_khach(shop):
 @bp.get("/ctv/<int:tv_id>/tin-nhan")
 @cua_ctv("dang")
 def tin_khach(tv):
-    return render_template("tin_khach.html", tv=tv, lam_ctv=dang_lam_ctv(), ds=[(khach_an(k), t) for k, t in cac_cuoc(tv.shop, la_khach(tv.shop))])
+    return render_template("tin_khach.html", tv=tv, lam_ctv=dang_lam_ctv(), ds=[(khach_an(k), t) for k, t in cac_cuoc(tv.shop, la_khach(tv.shop), tin_don_minh(tv))])
 
 
 @bp.get("/ctv/<int:tv_id>/tin-nhan/<int:khach_id>")
 @cua_ctv("dang")
 def mot_khach(tv, khach_id):
-    tin = lay_tin(tv.shop, khach_id, la_khach(tv.shop))
-    if all(t.bai_id for t in tin):
+    tin = lay_tin(tv.shop, khach_id, la_khach(tv.shop), tin_don_minh(tv))
+    if not tin:
         abort(404)
-    return render_template("mot_khach.html", tv=tv, tin=tin, xem=luot_xem(tin), khach=khach_an(db.get(NguoiDung, khach_id)))
+    return render_template("mot_khach.html", tv=tv, tin=tin, khach=khach_an(db.get(NguoiDung, khach_id)))

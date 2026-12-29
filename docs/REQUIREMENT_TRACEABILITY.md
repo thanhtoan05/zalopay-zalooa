@@ -9,7 +9,7 @@ Nguồn: [Đặc tả tính năng.docx](<Đặc tả tính năng.docx>). Mã `US
 | Mã | Nội dung | Màn hình | Tiêu chí đạt |
 |---|---|---|---|
 | US-01 | Thiết lập chương trình và chính sách hoa hồng | Hoa hồng, Tạo chương trình (chủ shop) | 17/17 |
-| US-02 | Theo dõi doanh thu, hoa hồng, lợi nhuận đóng góp | Tổng quan (chủ shop) | 12/13, 1 đạt một phần |
+| US-02 | Theo dõi doanh thu, hoa hồng, lợi nhuận đóng góp | Tổng quan (chủ shop) | 13/13 |
 | US-03 | Điều chỉnh hoa hồng khi hoàn tiền | Đơn hàng, Cộng tác viên (chủ shop); Hoa hồng (CTV) | 13/13 |
 | US-04 | Tham gia chương trình và nhận link/QR | Cộng tác, Link bán hàng (CTV) | 16/16 |
 | US-05 | CTV theo dõi doanh số, bậc, trạng thái | Hoa hồng, Chi trả (CTV) | 12/12 |
@@ -80,7 +80,7 @@ Xem [FINANCIAL_LOGIC.md](FINANCIAL_LOGIC.md).
 | US-02.3.2 | NR ≤ 0: hiển thị biên lợi nhuận là “không xác định” thay vì chia cho 0. | Đạt |  |
 | US-02.3.3 | Tổng hoa hồng phân bổ theo đơn phải bằng tổng hoa hồng theo CTV (CT 2.6). | Đạt |  |
 | US-02.3.4 | Kỳ không có đơn: hiển thị các chỉ tiêu bằng 0 kèm thông báo chưa có dữ liệu. | Đạt |  |
-| US-02.4.1 | Số liệu báo cáo phải khớp với kết quả đối chiếu độc lập (Excel) trên cùng bộ dữ liệu. | Đạt một phần | `test_tinh_toan.py`: 1.056 giá trị so với notebook của nhóm. Chưa so bằng một bảng Excel tính riêng |
+| US-02.4.1 | Số liệu báo cáo phải khớp với kết quả đối chiếu độc lập (Excel) trên cùng bộ dữ liệu. | Đạt | `test_tinh_toan.py`: 1.056 giá trị so với notebook. Tổng ba kỳ của ba shop lệch nhiều nhất 2đ so với số trong báo cáo, là số nhóm đã đối chiếu với Excel ở Bảng 2.33 |
 | US-02.4.2 | Báo cáo không hiển thị thông tin cá nhân của người mua. | Đạt |  |
 | US-02.4.3 | Cảnh báo phải nêu rõ CTV và chỉ tiêu vi phạm ngưỡng để chủ shop điều chỉnh chính sách. | Đạt |  |
 
@@ -177,6 +177,19 @@ Xem [FINANCIAL_LOGIC.md](FINANCIAL_LOGIC.md).
 | US-07.5.1 | Nhật ký kiểm duyệt và gỡ link không được sửa hoặc xóa. | Đạt |  |
 | US-07.5.2 | Trích xuất được thông tin về hoạt động tiếp thị liên kết khi cơ quan quản lý yêu cầu (điểm b khoản 2 Điều 25). | Đạt |  |
 | US-07.5.3 | F-14 và F-15 không trực tiếp thay đổi hoa hồng đã ghi nhận; mọi điều chỉnh chỉ thực hiện qua F-05. | Đạt |  |
+
+## Phần bổ sung theo báo cáo tổng hợp
+
+Kiểm thử nằm trong `kiem_thu/test_bo_sung.py`.
+
+| Mục báo cáo | Nội dung | Màn hình |
+|---|---|---|
+| 1.4.5 | Hoa hồng là số tiền cố định mỗi đơn, bên cạnh cách tính phần trăm | Hoa hồng, Tạo chương trình |
+| Bảng 3.7 | CTV chỉ xem tin về đơn từ link của mình, tên khách được ẩn | Cộng tác, Tin nhắn |
+| 3.1.3 | Thông báo dữ liệu nào được giữ sau khi CTV rời chương trình | Tham gia, Chính sách (CTV) |
+| 3.2.3 | CTV rút lại đồng ý chia sẻ dữ liệu | Chính sách (CTV) |
+| Bảng 3.3 | Cảnh báo khi tỷ lệ cấn trừ vượt 8% | Tổng quan |
+| 3.2.1 | Thuế điền sẵn 10% khi một lần chi từ 5.000.000đ, mặc định tắt | Hoa hồng, chính sách |
 
 ## Phần chưa kiểm
 

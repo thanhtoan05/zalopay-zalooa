@@ -7,6 +7,8 @@ from sqlalchemy import (BigInteger, Boolean, DateTime, Float, ForeignKey, Intege
                         Text, UniqueConstraint, create_engine, event, text)
 from sqlalchemy.orm import DeclarativeBase, Mapped, deferred, mapped_column, relationship, scoped_session, sessionmaker
 
+from tai_chinh import CoDinh
+
 
 def gio_vn():
     return (datetime.now(timezone.utc) + timedelta(hours=7)).replace(tzinfo=None, microsecond=0)
@@ -116,10 +118,11 @@ class BieuHoaHong(Base):
     shop_id: Mapped[int] = khoa_ngoai("shop.id")
     ten: Mapped[str] = mapped_column(String(60))
     ngung: Mapped[bool] = mapped_column(default=False)
+    co_dinh: Mapped[int] = cot_moi(BigInteger, 0)       # số tiền mỗi đơn; 0 là tính theo tỷ lệ trong bảng bac
     bac: Mapped[list["Bac"]] = relationship(order_by="Bac.moc", cascade="all, delete-orphan")
 
     def bang(self):
-        return [(b.moc, b.ty_le) for b in self.bac]
+        return CoDinh(self.co_dinh) if self.co_dinh else [(b.moc, b.ty_le) for b in self.bac]
 
 
 class Bac(Base):

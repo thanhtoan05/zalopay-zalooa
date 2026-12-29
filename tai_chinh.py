@@ -25,6 +25,19 @@ class LoiBac(ValueError):
         self.bac, self.o = bac, o
 
 
+class CoDinh(list):
+    """Mức hoa hồng là một số tiền cho mỗi đơn (mục 1.4.5 của báo cáo). Có dạng biểu một bậc 0% để dùng chung chỗ với biểu theo tỷ lệ."""
+
+    def __init__(self, tien):
+        super().__init__([(0, 0.0)])
+        self.tien = tien
+
+
+def fixed_commission(don, ref, B, tien):
+    """Hoa hồng từng đơn theo mức cố định. Đơn hoàn một phần thì giảm theo phần đã hoàn; không vượt cơ sở hoa hồng của đơn."""
+    return [min(b, lam_tron(tien * (1 - Decimal(r) / x["P"]))) for x, r, b in zip(don, ref, B)]
+
+
 def kiem_tra_bieu_bac(bac):
     """L_1 = 0, mốc tăng nghiêm ngặt, 0 ≤ r_j < 1. Chỉ rõ bậc sai."""
     if not bac:
@@ -91,21 +104,25 @@ def apply_refund(don, hoan, bac, delta):
 
     def tinh():
         B, S = ctv_sales([(x["P"], r, x["mdr"]) for x, r in zip(don, ref)], delta)
-        return B, S, tiered_commission(S, bac)
+        if isinstance(bac, CoDinh):
+            c = fixed_commission(don, ref, B, bac.tien)
+            return S, sum(c), c
+        C = tiered_commission(S, bac)
+        return S, C, allocate_commission(C, B, S)
 
-    B, S, C = tinh()
+    S, C, c = tinh()
     ghi_nhan, dieu_chinh = None, []
     som = [h for h in hoan if h["luc"] < don[vt[h["id"]]]["h_k"]]
     muon = [h for h in hoan if h["luc"] >= don[vt[h["id"]]]["h_k"]]
     for h in som + [None] + muon:
         if h is None:
-            ghi_nhan = allocate_commission(C, B, S)
+            ghi_nhan = c
             continue
         ref[vt[h["id"]]] += h["so_tien"]
-        B, S_moi, C_moi = tinh()
+        S_moi, C_moi, c = tinh()
         dieu_chinh.append({**h, "can_tru": ghi_nhan is not None, "S_truoc": S, "S_sau": S_moi, "C_truoc": C, "C_sau": C_moi, "delta_C": C_moi - C})
         S, C = S_moi, C_moi
-    return {"S": S, "C": C, "c_k": allocate_commission(C, B, S), "ghi_nhan": ghi_nhan, "dieu_chinh": dieu_chinh}
+    return {"S": S, "C": C, "c_k": c, "ghi_nhan": ghi_nhan, "dieu_chinh": dieu_chinh}
 
 
 def settle_payout(A, D_dau=0):

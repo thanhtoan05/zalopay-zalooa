@@ -8,9 +8,9 @@
 {% if h and h.h_toi %}<p class="can"><span class="mo">Khoản chờ gần nhất thành khả dụng</span><b>{{ h.h_toi|ngay }}</b></p>{% endif %}</section>
 {% if not h %}<p class="bao">Kỳ này chưa có dữ liệu.</p>{% endif %}
 {% set n = q.toi %}<section class="o"><p class="mo">Dự kiến nhận ngày {{ n.ngay|ngay }}</p><p class="gia nho">{{ (n.nhan + (q.nhan if q.con else 0))|vnd }}</p>
-<dl class="dong"><div><dt>Hoa hồng khả dụng, sau cấn trừ</dt><dd>{{ (n.tra + q.con)|vnd }}</dd></div>{% if n.thue or q.thue %}<div><dt>Thuế khấu trừ</dt><dd>−{{ (n.thue + q.thue)|vnd }}</dd></div>{% endif %}{% if n.du < 0 %}<div><dt>Cấn trừ chuyển kỳ sau</dt><dd class="bad">{{ n.du|vnd }}</dd></div>{% endif %}</dl></section>
+{% set tr = q.truoc if q.con else n.truoc %}<dl class="dong"><div><dt>Hoa hồng khả dụng, sau cấn trừ</dt><dd>{{ (n.tra + q.con - tr)|vnd }}</dd></div>{% if tr %}<div><dt>{{ 'Trừ khoản kỳ trước chuyển sang' if tr < 0 else 'Kỳ trước chưa chi' }}</dt><dd{% if tr < 0 %} class="bad"{% endif %}>{{ tr|vnd }}</dd></div>{% endif %}{% if n.thue or q.thue %}<div><dt>Thuế khấu trừ</dt><dd>−{{ (n.thue + q.thue)|vnd }}</dd></div>{% endif %}{% if n.du < 0 %}<div><dt>Cấn trừ chuyển kỳ sau</dt><dd class="bad">{{ n.du|vnd }}</dd></div>{% endif %}</dl></section>
 {% set S = h.S if h else 0 %}{% set bac = h.bac if h else 0 %}
-<section class="o"><p class="mo">Doanh số thuần{% if bac %}, đang ở bậc {{ bac }}{% endif %}</p><p class="gia nho">{{ S|vnd }}</p>
+<section class="o"><p class="mo">Doanh số thuần{% if bac and not bang.tien %}, đang ở bậc {{ bac }}{% endif %}</p><p class="gia nho">{{ S|vnd }}</p>
 {% set toi = bang|selectattr(0, 'gt', 0)|selectattr(0, 'ge', S)|list %}{% if toi %}<div class="thanh"><i style="width:{{ (S / toi[0][0] * 100)|round(1) }}%"></i></div><p>Còn {{ (toi[0][0] - S)|vnd }} để lên mức {{ toi[0][1]|pct }}</p>{% elif bang|length > 1 %}<p>Đã ở bậc cao nhất</p>{% endif %}
 {{ d.bang_bac(bang, bac) }}</section>
 {% if dieu_chinh %}<h2>Điều chỉnh do hoàn tiền</h2><ul class="ds">{% for c in dieu_chinh %}<li><div class="hai"><b>Đơn {{ c.ma }}</b><b class="r bad">{{ c.delta_C|vnd }}</b><small>Khách hoàn {{ c.so_tien|vnd }}, {{ c.luc|gio }}</small><span class="r"><span class="nhan{{ ' bad' if c.can_tru }}">{{ 'Cấn trừ' if c.can_tru else 'Tính lại' }}</span></span></div></li>{% endfor %}</ul>{% endif %}
