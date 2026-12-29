@@ -34,7 +34,7 @@ Chủ shop không còn trả lời tin nhắn nên khung chat của khách bỏ 
 
 - Lần chạy đầu sau khi cập nhật, web tự thêm bảng và cột còn thiếu. Với SQLite, web chép một bản `*.truoc_di_tru_*.db` trước khi sửa. Với PostgreSQL thì không tự sao lưu.
 - Dữ liệu cũ của mỗi shop được gắn vào một chương trình. Sản phẩm cũ được coi là đã duyệt.
-- Bản ghi hoàn tiền, điều chỉnh, kiểm duyệt, đồng ý và nhật ký không sửa, không xóa được từ web. Lệnh đặt lại dữ liệu mẫu là ngoại lệ, chỉ tác động shop mẫu.
+- Bản ghi hoàn tiền, điều chỉnh, kiểm duyệt, đồng ý và nhật ký không sửa, không xóa được từ web. Ngoại lệ là lệnh đặt lại dữ liệu mẫu và nút Về ngày đầu, chỉ tác động shop mẫu.
 
 ## Mô phỏng
 

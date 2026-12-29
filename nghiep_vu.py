@@ -451,7 +451,7 @@ def tu_chi_den_han():
 
 
 def xoa_shop(shop):
-    """Xóa hẳn một shop cùng mọi dữ liệu của nó. Chỉ dùng cho dòng lệnh đặt lại dữ liệu mẫu, web không gọi."""
+    """Xóa hẳn một shop cùng mọi dữ liệu của nó. Chỉ dùng để đặt lại shop mẫu: dòng lệnh --dat-lai-demo và nút Về ngày đầu."""
     import mo_hinh as m
     don = select(m.DonHang.id).where(m.DonHang.shop_id == shop.id).scalar_subquery()
     tv = select(ThanhVien.id).where(ThanhVien.shop_id == shop.id).scalar_subquery()
@@ -463,6 +463,7 @@ def xoa_shop(shop):
                   (BieuHoaHong, BieuHoaHong.shop_id == shop.id), (SanPham, SanPham.shop_id == shop.id), (QuanTam, QuanTam.shop_id == shop.id),
                   (ThongBao, ThongBao.shop_id == shop.id), (NhatKy, NhatKy.shop_id == shop.id), (Shop, Shop.id == shop.id)):
         db.execute(delete(b).where(dk).execution_options(synchronize_session=False))
+    db.expunge(shop)
     db.expire_all()
 
 

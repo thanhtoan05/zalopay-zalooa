@@ -22,7 +22,7 @@ import lich_su_chat
 from di_tru import di_tru
 from mo_hinh import (ApDung, Bac, Base, BieuHoaHong, ChiTra, ChuongTrinh, DongY, DonHang, HoanTien, KiemDuyet, NguoiDung, SanPham, SanPhamCT, Shop, ThamSo, ThanhVien, ket_noi,
                      phien as db)
-from nghiep_vu import bu_dieu_chinh, ky_cua, ngay_chi, quyet_toan, thong_tin_sp, tinh_shop, xoa_shop
+from nghiep_vu import Loi, bu_dieu_chinh, khoa_shop, ky_cua, ngay_chi, quyet_toan, thong_tin_sp, tinh_shop, xoa_shop
 from trang.tai_khoan import bam
 
 GOC = Path(__file__).parent
@@ -80,8 +80,13 @@ def nap(noi=print, lam_lai=False, demo=False):
     return nguoi.ds + [("Khách mua hàng", n, n) for n in lich_su_chat.ten_khach()]
 
 
-def ba_shop(nguoi):
+def ba_shop(nguoi, chi=None):
+    """chi: mã của một shop, để chỉ nạp shop đó."""
     D = json.loads((GOC / "du_lieu_mau.json").read_text(encoding="utf8"))
+    ct_nap = {p for p, x in SHOP.items() if chi in (None, x[0])}
+    D["programs"] = [p for p in D["programs"] if p["id"] in ct_nap]
+    D["orders"] = [o for o in D["orders"] if o[1] in ct_nap]
+    ma_don = {o[0] for o in D["orders"]}
     shop, tv, don, ct = {}, {}, {}, {}
     for p in D["programs"]:
         ma, tk, ten, mo_ta, ds_sp = SHOP[p["id"]]
@@ -105,6 +110,8 @@ def ba_shop(nguoi):
         db.add_all([ApDung(shop_id=s.id, chuong_trinh_id=c.id, bieu_id=b.id, tu_ky=KY_DAU),
                     ThamSo(shop_id=s.id, chuong_trinh_id=c.id, tu_ky=KY_DAU, so_ngay_giu=p["hold"], delta=p["delta"], theta=p["theta"])])
     for c, ten in zip(D["ctvs"], TEN_CTV):
+        if c["prog"] not in ct_nap:
+            continue
         t = tv[c["id"]] = ThanhVien(shop_id=shop[c["prog"]].id, chuong_trinh_id=ct[c["prog"]].id, nguoi=nguoi(c["id"].lower(), ten, "CTV của " + shop[c["prog"]].ten), ma=c["id"],
                                     trang_thai="ngung" if c["left"] else "dang", dong_y_luc=MAU,
                                     ngung_luc=datetime.fromisoformat(c["left"]) if c["left"] else None)
@@ -113,7 +120,7 @@ def ba_shop(nguoi):
         db.add_all(DongY(thanh_vien_id=t.id, loai=x, phien_ban="dữ liệu mẫu", luc=MAU) for x in ("dieu_khoan", "du_lieu"))
     hoan = {}
     for _, o, tien, luc in D["refunds"]:              # khoản hoàn sau ngày demo sẽ được ghi khi tua ngày
-        if datetime.fromisoformat(luc) <= NGAY_DEMO:
+        if o in ma_don and datetime.fromisoformat(luc) <= NGAY_DEMO:
             hoan.setdefault(o, []).append(HoanTien(so_tien=tien, luc=datetime.fromisoformat(luc)))
     for ma, p, c, P, von, pt, r, t in D["orders"]:
         t = datetime.fromisoformat(t)
@@ -133,6 +140,21 @@ def ba_shop(nguoi):
         bu_dieu_chinh(s)
     so_tin = lich_su_chat.tao()[1] + lich_su_chat.tao_bai()
     return f"Đã nạp {len(shop)} shop, {len(tv)} cộng tác viên, {len(don)} đơn, {sum(map(len, hoan.values()))} khoản hoàn, {so_tin} tin nhắn."
+
+
+def dat_lai_shop(shop):
+    """Nút Về ngày đầu: đưa đúng một shop mẫu về trạng thái ban đầu. Shop khác và mọi tài khoản giữ nguyên. Người gọi tự commit."""
+    ma = shop.ma
+    if ma not in {x[0] for x in SHOP.values()} | {du_lieu_demo.MA_SHOP} or shop.tao_luc != MAU or not shop.ngay_demo:
+        raise Loi("Chỉ đặt lại được shop mẫu.")
+    khoa_shop(shop)
+    if not db.scalar(select(Shop.id).where(Shop.id == shop.id)):
+        return                                          # một yêu cầu khác vừa đặt lại xong
+    xoa_shop(shop)
+    try:
+        du_lieu_demo.tao(TaiKhoan()) if ma == du_lieu_demo.MA_SHOP else ba_shop(TaiKhoan(), ma)
+    except SystemExit as e:                             # tên tài khoản mẫu đã có người khác dùng
+        raise Loi(str(e))
 
 
 def dat_lai_demo():

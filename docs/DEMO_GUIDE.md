@@ -21,7 +21,7 @@ Mở http://127.0.0.1:5000. Mỗi vai cần một phiên đăng nhập riêng, n
 | `khach14` | Người mua |
 | `demo02` | Cộng tác viên đang có doanh số 35 triệu |
 
-Ngày của shop bắt đầu từ 30/11/2026 và chỉ tiến, không lùi. Làm các bước theo đúng thứ tự.
+Ngày của shop bắt đầu từ 30/11/2026 và chỉ tiến. Muốn làm lại, bấm **Về ngày đầu**: shop đang mở trở về dữ liệu ban đầu. Làm các bước theo đúng thứ tự.
 
 ## Luồng chính, khoảng 10 phút
 

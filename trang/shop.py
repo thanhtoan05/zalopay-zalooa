@@ -584,7 +584,7 @@ def trang_chi_tra(shop):
 @bp.post("/shop/<ma>/tua-ngay")
 @cua_shop
 def tua_ngay(shop):
-    """Chỉ shop mẫu có ngày riêng. Ngày chỉ tiến, không lùi."""
+    """Chỉ shop mẫu có ngày riêng. Ngày chỉ tiến; muốn lùi thì đặt lại cả shop."""
     if not shop.ngay_demo:
         abort(404)
     if shop.ngay_demo.year >= 2028:
@@ -604,6 +604,20 @@ def tua_ngay(shop):
     db.commit()
     dich = request.form.get("ve", "")
     return redirect(dich if re.match(r"/shop/[^\\\s]*$", dich) else url_for(".tong_quan", ma=shop.ma))
+
+
+@bp.post("/shop/<ma>/ve-ngay-dau")
+@cua_shop
+def ve_ngay_dau(shop):
+    """Đưa shop mẫu về dữ liệu ban đầu. Shop tự tạo không có đường này."""
+    if not shop.ngay_demo:
+        abort(404)
+    from nap_du_lieu import dat_lai_shop                # nap_du_lieu dùng lại các module trong trang/ nên nạp muộn
+    ma, g.shop = shop.ma, None
+    dat_lai_shop(shop)
+    db.commit()
+    flash("Đã đưa shop về ngày đầu.")
+    return redirect(url_for(".tong_quan", ma=ma))
 
 
 @bp.get("/shop/<ma>/qr.svg")

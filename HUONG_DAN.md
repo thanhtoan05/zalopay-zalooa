@@ -71,7 +71,7 @@ Lệnh này giữ nguyên dữ liệu đang có, chạy lại không bị trùng
 ## 3. Khi trình bày
 
 - Web miễn phí ngủ sau khoảng 15 phút không ai dùng, lần mở đầu chờ khoảng một phút. **Mở web trước giờ bảo vệ vài phút.**
-- Shop mẫu có ngày riêng, bắt đầu từ 30/11/2026. Nút *+7 ngày*, *Tới ngày chi* cho thấy hoa hồng chuyển từ Chờ xác nhận sang Khả dụng rồi được chi. Ngày chỉ tiến, không lùi. Shop tự tạo dùng ngày thật.
+- Shop mẫu có ngày riêng, bắt đầu từ 30/11/2026. Nút *+7 ngày*, *Tới ngày chi* cho thấy hoa hồng chuyển từ Chờ xác nhận sang Khả dụng rồi được chi. Ngày chỉ tiến. Nút *Về ngày đầu* đưa shop đang mở về 30/11/2026 và xóa mọi thứ đã thêm ở shop đó, kể cả nhật ký. Shop tự tạo dùng ngày thật, không có các nút này.
 - Kịch bản từng bước: [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md).
 - Đưa bốn shop mẫu về ban đầu, giữ shop và tài khoản tự tạo: `nap_du_lieu.py --dat-lai-demo`.
 - Muốn làm lại từ đầu: đặt `DATABASE_URL` như bước 3 rồi chạy `nap_du_lieu.py --lam-lai`. Lệnh này **xóa hết** dữ liệu.

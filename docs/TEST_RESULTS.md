@@ -10,10 +10,11 @@ Chạy ngày 29/12/2026 trên Windows 11, Python 3.11.9, bằng dữ liệu tạ
 | `test_tinh_toan.py` | So với notebook | 1.100 đạt, 0 hỏng | Không chạy |
 | `test_dac_ta.py` | Tiêu chí US-01 đến US-07 | 159 đạt, 0 hỏng | 159 đạt, 0 hỏng |
 | `test_nghiep_vu.py` | Đơn, hoàn tiền, chi trả, thao tác đồng thời | 121 đạt, 0 hỏng | 121 đạt, 0 hỏng |
-| `test_quyen.py` | Quyền truy cập, 350 lượt thử địa chỉ | 699 đạt, 0 hỏng | 699 đạt, 0 hỏng |
+| `test_quyen.py` | Quyền truy cập, 356 lượt thử địa chỉ | 710 đạt, 0 hỏng | 710 đạt, 0 hỏng |
 | `test_di_tru.py` | Chuyển dữ liệu bản cũ, chạy hai lần | 22 đạt, 0 hỏng | 20 đạt, 0 hỏng |
 | `test_lich_su_chat.py` | Tin nhắn khớp đơn hàng | 2.570 đạt, 0 hỏng | 2.570 đạt, 0 hỏng |
 | `test_bo_sung.py` | Hoa hồng cố định, kỳ đã chi, rút đồng ý, tin nhắn của CTV, cảnh báo 8% | 294 đạt, 0 hỏng | 294 đạt, 0 hỏng |
+| `test_ve_ngay_dau.py` | Nút Về ngày đầu chỉ đặt lại shop đang mở | 101 đạt, 0 hỏng | 101 đạt, 0 hỏng |
 
 Các số là số phép kiểm, không phải số chức năng.
 
@@ -60,7 +61,7 @@ Các số là số phép kiểm, không phải số chức năng.
 ## Chạy lại
 
 ```powershell
-foreach ($t in 'tai_chinh','tinh_toan','dac_ta','nghiep_vu','quyen','di_tru','lich_su_chat','bo_sung') { .venv\Scripts\python -X utf8 "kiem_thu\test_$t.py" }
+foreach ($t in 'tai_chinh','tinh_toan','dac_ta','nghiep_vu','quyen','di_tru','lich_su_chat','bo_sung','ve_ngay_dau') { .venv\Scripts\python -X utf8 "kiem_thu\test_$t.py" }
 ```
 
 Muốn chạy trên PostgreSQL, đặt `KIEM_THU_DB` là địa chỉ của một cơ sở dữ liệu **trống, riêng cho kiểm thử**. Không dùng địa chỉ Neon đang chạy vì kiểm thử xóa dữ liệu ở đó.
