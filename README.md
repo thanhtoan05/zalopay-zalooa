@@ -16,8 +16,6 @@ python -m venv .venv
 .venv\Scripts\python app.py
 ```
 
-Mở http://127.0.0.1:5000.
-
 ## Tài khoản dùng thử
 
 Mật khẩu trùng với tên đăng nhập.
